@@ -1,0 +1,30 @@
+const express = require("express");
+
+const router = express.Router();
+
+const studentController = require("../controllers/student.controller");
+
+
+router.get("/", studentController.getStudents);
+
+router.post("/", studentController.createStudent);
+
+router.get(
+    "/next-admission-number",
+    studentController.getNextAdmissionNumber
+);
+
+router.get(
+    "/check-eligibility",
+    studentController.checkEligibility
+);
+
+router.get(
+    "/search",
+    studentController.searchStudents
+);
+
+router.get("/:id", studentController.getStudentById);
+
+
+module.exports = router;

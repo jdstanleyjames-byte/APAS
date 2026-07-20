@@ -1,0 +1,282 @@
+const studentService = require("../services/student.service");
+const sendResponse = require("../utils/response");
+const { validateStudent } =
+require("../validations/student.validation");
+const {
+    calculateAge
+} = require("../utils/ageCalculator");
+
+const {
+    getRecommendedClass
+} = require("../utils/cbseEligibility");
+
+// ==============================
+// Get All Students
+// ==============================
+
+const getStudents = async (req, res) => {
+
+    try {
+
+        const students = await studentService.getStudents();
+
+        sendResponse(
+            res,
+            200,
+            true,
+            "Students fetched successfully",
+            students
+        );
+
+    } catch (err) {
+
+        console.log(err);
+
+        sendResponse(
+            res,
+            500,
+            false,
+            "Database error",
+            null
+        );
+
+    }
+
+};
+
+// ==============================
+// Get Student By ID
+// ==============================
+
+const getStudentById = async (req, res) => {
+
+    try {
+
+        const studentId = req.params.id;
+
+        const results = await studentService.getStudentById(studentId);
+
+        if (results.length === 0) {
+
+            return sendResponse(
+                res,
+                404,
+                false,
+                "Student not found",
+                null
+            );
+
+        }
+
+        sendResponse(
+            res,
+            200,
+            true,
+            "Student fetched successfully",
+            results[0]
+        );
+
+    } catch (err) {
+
+        console.log(err);
+
+        sendResponse(
+            res,
+            500,
+            false,
+            "Database error",
+            null
+        );
+
+    }
+
+};
+
+// ==============================
+// Get Next Admission Number
+// ==============================
+
+const getNextAdmissionNumber = async (req, res) => {
+
+    try {
+
+        const admissionNumber =
+            await studentService.getNextAdmissionNumber();
+
+        return sendResponse(
+            res,
+            200,
+            true,
+            "Next admission number generated",
+            {
+                admission_number: admissionNumber
+            }
+        );
+
+    } catch (err) {
+
+        console.log(err);
+
+        return sendResponse(
+            res,
+            500,
+            false,
+            "Database error",
+            null
+        );
+
+    }
+
+};
+
+// ==============================
+// Search Students
+// ==============================
+
+const searchStudents = async (req, res) => {
+
+    try {
+
+        const keyword = req.query.q;
+
+        if (!keyword) {
+
+            return sendResponse(
+                res,
+                400,
+                false,
+                "Search keyword is required",
+                null
+            );
+
+        }
+
+        const students =
+            await studentService.searchStudents(keyword);
+
+        return sendResponse(
+            res,
+            200,
+            true,
+            `${students.length} student(s) found`,
+            students
+);
+
+    } catch (err) {
+
+        console.log(err);
+
+        return sendResponse(
+            res,
+            500,
+            false,
+            "Database error",
+            null
+        );
+
+    }
+
+};
+
+// ==============================
+// Create Student
+// ==============================
+
+
+const createStudent = async (req, res) => {
+
+    // Step 1 - Validate Input
+    const errors = validateStudent(req.body);
+
+    if (errors.length > 0) {
+
+        return sendResponse(
+            res,
+            400,
+            false,
+            "Validation Failed",
+            errors
+        );
+
+    }
+
+    // Step 2 - Check Duplicate Admission Number
+    const admissionExists =
+        await studentService.checkAdmissionNumberExists(
+            req.body.admission_number
+        );
+
+    if (admissionExists) {
+
+        return sendResponse(
+            res,
+            409,
+            false,
+            "Admission Number already exists.",
+            null
+        );
+
+    }
+
+    // Step 3 - Continue
+    const student =
+    await studentService.createStudent(req.body);
+
+return sendResponse(
+    res,
+    201,
+    true,
+    "Student admitted successfully",
+    student
+);
+
+};
+// ==============================
+// Check CBSE Eligibility
+// ==============================
+
+const checkEligibility = (req, res) => {
+
+    const { dob } = req.query;
+
+    if (!dob) {
+
+        return sendResponse(
+            res,
+            400,
+            false,
+            "Date of Birth is required",
+            null
+        );
+
+    }
+
+    const age = calculateAge(dob);
+
+    const recommendedClass =
+        getRecommendedClass(age.years);
+
+    return sendResponse(
+        res,
+        200,
+        true,
+        "Eligibility calculated",
+        {
+            date_of_birth: dob,
+            age,
+            recommended_class: recommendedClass
+        }
+    );
+
+};
+
+
+
+module.exports = {
+    getStudents,
+    getStudentById,
+    searchStudents,
+    checkEligibility,
+    getNextAdmissionNumber,
+    createStudent
+};

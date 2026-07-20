@@ -1,0 +1,476 @@
+const db = require("../config/database");
+
+// ==========================================
+// Get All Students
+// ==========================================
+
+const getStudents = () => {
+
+    return new Promise((resolve, reject) => {
+
+        const sql = `
+            SELECT
+
+                s.student_id,
+                s.admission_number,
+
+                TRIM(
+                    CONCAT(
+                        s.first_name,
+                        ' ',
+                        IFNULL(s.last_name,'')
+                    )
+                ) AS student_name,
+
+                s.gender,
+
+                ay.academic_year,
+                b.board_name,
+                g.grade_name,
+                sec.section_name,
+
+                se.roll_number,
+                se.student_status
+
+            FROM students s
+
+            JOIN student_enrollments se
+                ON s.student_id = se.student_id
+
+            JOIN academic_years ay
+                ON se.academic_year_id = ay.academic_year_id
+
+            JOIN boards b
+                ON se.board_id = b.board_id
+
+            JOIN grades g
+                ON se.grade_id = g.grade_id
+
+            JOIN sections sec
+                ON se.section_id = sec.section_id
+
+            ORDER BY s.student_id DESC
+        `;
+
+        db.query(sql, (err, results) => {
+
+            if (err) return reject(err);
+
+            resolve(results);
+
+        });
+
+    });
+
+};
+
+// ==========================================
+// Get Student By ID
+// ==========================================
+
+const getStudentById = (studentId) => {
+
+    return new Promise((resolve, reject) => {
+
+        const sql = `
+
+            SELECT
+
+                s.student_id,
+                s.admission_number,
+
+                s.first_name,
+                s.middle_name,
+                s.last_name,
+
+                s.date_of_birth,
+                s.gender,
+
+                s.udise_number,
+                s.emis_number,
+
+                s.photo_url,
+
+                s.blood_group,
+
+                s.father_name,
+                s.mother_name,
+
+                s.parent_phone,
+                s.parent_email,
+
+                s.address,
+
+                ay.academic_year,
+                b.board_name,
+                g.grade_name,
+                sec.section_name,
+
+                se.roll_number,
+                se.student_status
+
+            FROM students s
+
+            JOIN student_enrollments se
+                ON s.student_id = se.student_id
+
+            JOIN academic_years ay
+                ON se.academic_year_id = ay.academic_year_id
+
+            JOIN boards b
+                ON se.board_id = b.board_id
+
+            JOIN grades g
+                ON se.grade_id = g.grade_id
+
+            JOIN sections sec
+                ON se.section_id = sec.section_id
+
+            WHERE s.student_id = ?
+
+        `;
+
+        db.query(sql, [studentId], (err, results) => {
+
+            if (err) return reject(err);
+
+            resolve(results);
+
+        });
+
+    });
+
+};
+
+// ==========================================
+// Search Student
+// ==========================================
+
+const searchStudents = (keyword) => {
+
+    return new Promise((resolve, reject) => {
+
+        const sql = `
+
+            SELECT
+
+                s.student_id,
+                s.admission_number,
+
+                TRIM(
+                    CONCAT(
+                        s.first_name,
+                        ' ',
+                        IFNULL(s.last_name,'')
+                    )
+                ) AS student_name,
+                
+                s.father_name,
+                s.parent_phone,
+
+                g.grade_name,
+                sec.section_name
+
+            FROM students s
+
+            JOIN student_enrollments se
+            ON s.student_id = se.student_id
+
+            JOIN grades g
+            ON se.grade_id = g.grade_id
+
+            JOIN sections sec
+            ON se.section_id = sec.section_id
+
+            WHERE
+
+                s.admission_number LIKE ?
+
+                OR s.first_name LIKE ?
+
+                OR s.last_name LIKE ?
+
+                OR s.father_name LIKE ?
+
+                OR s.parent_phone LIKE ?
+
+            ORDER BY s.first_name;
+
+        `;
+
+        const search = `%${keyword}%`;
+
+        db.query(
+
+            sql,
+
+            [
+                search,
+                search,
+                search,
+                search,
+                search
+            ],
+
+            (err, results) => {
+
+                if (err) {
+
+                    return reject(err);
+
+                }
+
+                resolve(results);
+
+            }
+
+        );
+
+    });
+
+};
+
+// ==========================================
+// Check Duplicate Admission Number
+// ==========================================
+
+const checkAdmissionNumberExists = (admissionNumber) => {
+
+    return new Promise((resolve, reject) => {
+
+        const sql = `
+            SELECT student_id
+            FROM students
+            WHERE admission_number = ?
+        `;
+
+        db.query(sql, [admissionNumber], (err, results) => {
+
+            if (err) return reject(err);
+
+            resolve(results.length > 0);
+
+        });
+
+    });
+
+};
+
+// ==========================================
+// Create Student
+// ==========================================
+
+const createStudent = (studentData) => {
+
+    return new Promise((resolve, reject) => {
+
+        db.beginTransaction((err) => {
+
+            if (err) {
+                return reject(err);
+            }
+
+            // ==========================================
+            // 1. INSERT STUDENT
+            // ==========================================
+
+            const studentSql = `
+                INSERT INTO students (
+
+                    admission_number,
+                    first_name,
+                    middle_name,
+                    last_name,
+                    date_of_birth,
+                    gender,
+                    udise_number,
+                    emis_number,
+                    photo_url,
+                    blood_group,
+                    father_name,
+                    mother_name,
+                    parent_phone,
+                    parent_email,
+                    address
+
+                )
+
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `;
+
+            const studentValues = [
+
+                studentData.admission_number,
+                studentData.first_name,
+                studentData.middle_name || null,
+                studentData.last_name || null,
+                studentData.date_of_birth,
+                studentData.gender,
+                studentData.udise_number || null,
+                studentData.emis_number || null,
+                studentData.photo_url || null,
+                studentData.blood_group || null,
+                studentData.father_name || null,
+                studentData.mother_name || null,
+                studentData.parent_phone || null,
+                studentData.parent_email || null,
+                studentData.address || null
+
+            ];
+
+            db.query(studentSql, studentValues, (err, studentResult) => {
+
+                if (err) {
+
+                    return db.rollback(() => reject(err));
+
+                }
+
+                const studentId = studentResult.insertId;
+
+                // ==========================================
+                // 2. INSERT PARENTS
+                // ==========================================
+
+                const parentSql = `
+                    INSERT INTO student_parents (
+
+                        student_id,
+
+                        father_name,
+                        father_qualification,
+                        father_occupation,
+                        father_designation,
+                        father_company,
+                        father_mobile,
+                        father_email,
+
+                        mother_name,
+                        mother_qualification,
+                        mother_occupation,
+                        mother_designation,
+                        mother_company,
+                        mother_mobile,
+                        mother_email,
+
+                        residential_address
+
+                    )
+
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `;
+
+                const parentValues = [
+
+                    studentId,
+
+                    studentData.father_name || null,
+                    studentData.father_qualification || null,
+                    studentData.father_occupation || null,
+                    studentData.father_designation || null,
+                    studentData.father_company || null,
+                    studentData.father_mobile || null,
+                    studentData.father_email || null,
+
+                    studentData.mother_name || null,
+                    studentData.mother_qualification || null,
+                    studentData.mother_occupation || null,
+                    studentData.mother_designation || null,
+                    studentData.mother_company || null,
+                    studentData.mother_mobile || null,
+                    studentData.mother_email || null,
+
+                    studentData.residential_address ||
+                    studentData.address ||
+                    null
+
+                ];
+
+                db.query(parentSql, parentValues, (err) => {
+
+                    if (err) {
+
+                        return db.rollback(() => reject(err));
+
+                    }
+
+                    // ==========================================
+                    // 3. INSERT ENROLLMENT
+                    // ==========================================
+
+                    const enrollmentSql = `
+                        INSERT INTO student_enrollments (
+
+                            student_id,
+                            academic_year_id,
+                            board_id,
+                            grade_id,
+                            section_id,
+                            roll_number,
+                            student_status
+
+                        )
+
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                    `;
+
+                    const enrollmentValues = [
+
+                        studentId,
+                        studentData.academic_year_id,
+                        studentData.board_id,
+                        studentData.grade_id,
+                        studentData.section_id,
+                        studentData.roll_number || null,
+                        "ACTIVE"
+
+                    ];
+
+                    db.query(enrollmentSql, enrollmentValues, (err) => {
+
+                        if (err) {
+
+                            return db.rollback(() => reject(err));
+
+                        }
+
+                        // ==========================================
+                        // 4. COMMIT TRANSACTION
+                        // ==========================================
+
+                        db.commit((err) => {
+
+                            if (err) {
+
+                                return db.rollback(() => reject(err));
+
+                            }
+
+                            resolve({
+
+                                student_id: studentId,
+                                admission_number: studentData.admission_number
+
+                            });
+
+                        });
+
+                    });
+
+                });
+
+            });
+
+        });
+
+    });
+
+};
+
+module.exports = {
+    getStudents,
+    getStudentById,
+    searchStudents,
+    checkAdmissionNumberExists,
+    createStudent
+};

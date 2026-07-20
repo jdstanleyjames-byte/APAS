@@ -1,0 +1,4 @@
+CREATE TABLE boards (
+    board_id INT AUTO_INCREMENT PRIMARY KEY,
+    board_name VARCHAR(50) NOT NULL UNIQUE
+);
