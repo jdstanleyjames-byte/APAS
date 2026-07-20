@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
     Box,
     Grid,
@@ -5,9 +6,39 @@ import {
 } from "@mui/material";
 
 import StatCard from "../../components/common/StatCard";
+import { getDashboardSummary } from "../../services/dashboard.service";
 
 function Dashboard() {
 
+    const [summary, setSummary] = useState({
+        totalStudents: 0,
+        totalAdmissions: 0,
+        totalGrades: 0,
+        totalSections: 0,
+    });
+
+    useEffect(() => {
+
+        loadDashboard();
+
+    }, []);
+
+    const loadDashboard = async () => {
+    try {
+
+        const response = await getDashboardSummary();
+
+        console.log("Dashboard Response:", response);
+        console.log("Dashboard Data:", response.data);
+
+        setSummary(response.data);
+
+    } catch (error) {
+
+        console.error("Dashboard Error:", error);
+
+    }
+};
     return (
 
         <Box>
@@ -17,14 +48,14 @@ function Dashboard() {
                 fontWeight="bold"
                 gutterBottom
             >
-                Welcome Back, Stan 👋
+                Welcome Back 👋
             </Typography>
 
             <Typography
                 color="text.secondary"
                 mb={4}
             >
-                Academic Performance & Administration System
+                St. Joseph Public School CBSE, Omalur
             </Typography>
 
             <Grid container spacing={3}>
@@ -32,7 +63,7 @@ function Dashboard() {
                 <Grid item xs={12} sm={6} md={3}>
                     <StatCard
                         title="Students"
-                        value="1,254"
+                        value={summary.totalStudents}
                         icon="🎓"
                     />
                 </Grid>
@@ -40,24 +71,24 @@ function Dashboard() {
                 <Grid item xs={12} sm={6} md={3}>
                     <StatCard
                         title="Admissions"
-                        value="24"
+                        value={summary.totalAdmissions}
                         icon="📝"
                     />
                 </Grid>
 
                 <Grid item xs={12} sm={6} md={3}>
                     <StatCard
-                        title="Teachers"
-                        value="68"
-                        icon="👩‍🏫"
+                        title="Grades"
+                        value={summary.totalGrades}
+                        icon="🏫"
                     />
                 </Grid>
 
                 <Grid item xs={12} sm={6} md={3}>
                     <StatCard
-                        title="Classes"
-                        value="18"
-                        icon="🏫"
+                        title="Sections"
+                        value={summary.totalSections}
+                        icon="🏛️"
                     />
                 </Grid>
 

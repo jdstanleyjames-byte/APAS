@@ -1,5 +1,5 @@
 const express = require("express");
-
+const cors = require("cors");
 const homeRoutes = require("./routes/home.routes");
 const studentRoutes = require("./routes/student.routes");
 const boardRoutes = require("./routes/board.routes");
@@ -8,6 +8,15 @@ const settingsRoutes = require("./routes/settings.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
 
 const app = express();
+
+// =============================
+// CORS
+// =============================
+
+app.use(cors({
+    origin: "http://localhost:5173",
+    credentials: true
+}));
 
 // =============================
 // Middleware

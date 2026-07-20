@@ -1,39 +1,8 @@
-const db = require("../config/db");
+import axios from "axios";
 
-const getDashboardSummary = () => {
+const API_URL = "http://localhost:3000/api/dashboard";
 
-    return new Promise((resolve, reject) => {
-
-        const sql = `
-            SELECT
-
-                (SELECT COUNT(*) FROM students) AS total_students,
-
-                (SELECT COUNT(*) FROM student_enrollments
-                 WHERE student_status='ACTIVE') AS active_students,
-
-                (SELECT COUNT(*) FROM grades) AS total_classes;
-
-        `;
-
-        db.query(sql, (err, results) => {
-
-            if (err) {
-
-                return reject(err);
-
-            }
-
-            resolve(results[0]);
-
-        });
-
-    });
-
-};
-
-module.exports = {
-
-    getDashboardSummary
-
+export const getDashboardSummary = async () => {
+    const response = await axios.get(`${API_URL}/summary`);
+    return response.data;
 };
