@@ -23,13 +23,16 @@ app.use(express.urlencoded({ extended: true }));
 // Routes
 // =============================
 
-app.use("/", homeRoutes);
+// Routes
 
-app.use("/students", studentRoutes);
-app.use("/boards", boardRoutes);
-app.use("/grades", gradeRoutes);
-app.use("/settings", settingsRoutes);
+app.use("/api", homeRoutes);
+
+app.use("/api/students", studentRoutes);
+app.use("/api/boards", boardRoutes);
+app.use("/api/grades", gradeRoutes);
+app.use("/api/settings", settingsRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+
 
 // =============================
 // Error Handler
