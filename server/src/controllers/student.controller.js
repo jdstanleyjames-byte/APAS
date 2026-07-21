@@ -244,6 +244,7 @@ const createStudent = async (req, res) => {
     }
 
 };
+
 // ==============================
 // Check CBSE Eligibility
 // ==============================
@@ -283,13 +284,97 @@ const checkEligibility = (req, res) => {
 
 };
 
+// ==============================
+// Update Student
+// ==============================
 
+const updateStudent = async (req, res) => {
+
+    try {
+
+        const studentId =
+            req.params.id;
+
+
+        // ==========================================
+        // CHECK STUDENT EXISTS
+        // ==========================================
+
+        const existingStudent =
+            await studentService.getStudentById(
+                studentId
+            );
+
+
+        if (
+            existingStudent.length === 0
+        ) {
+
+            return sendResponse(
+                res,
+                404,
+                false,
+                "Student not found",
+                null
+            );
+
+        }
+
+
+        // ==========================================
+        // UPDATE STUDENT
+        // ==========================================
+
+        const updatedStudent =
+            await studentService.updateStudent(
+                studentId,
+                req.body
+            );
+
+
+        return sendResponse(
+            res,
+            200,
+            true,
+            "Student updated successfully",
+            updatedStudent
+        );
+
+
+    } catch (err) {
+
+        console.error(
+            "Update Student Error:",
+            err
+        );
+
+
+        return sendResponse(
+            res,
+            500,
+            false,
+            "Database error",
+            null
+        );
+
+    }
+
+};
 
 module.exports = {
+
     getStudents,
+
     getStudentById,
+
     searchStudents,
+
     checkEligibility,
+
     getNextAdmissionNumber,
-    createStudent
+
+    createStudent,
+
+    updateStudent
+
 };

@@ -816,7 +816,345 @@ const createStudent = (
                                         );
 
                                     }
+// ==========================================
+// Update Student - Transaction
+// Updates:
+// 1. students
+// 2. student_parents
+// 3. student_enrollments
+// ==========================================
 
+const updateStudent = (
+    studentId,
+    studentData
+) => {
+
+    return new Promise((resolve, reject) => {
+
+        db.beginTransaction((err) => {
+
+            if (err) {
+                return reject(err);
+            }
+
+
+            // ==========================================
+            // 1. UPDATE STUDENTS TABLE
+            // ==========================================
+
+            const studentSql = `
+
+                UPDATE students
+
+                SET
+
+                    first_name = ?,
+                    middle_name = ?,
+                    last_name = ?,
+
+                    date_of_birth = ?,
+                    gender = ?,
+
+                    udise_number = ?,
+                    emis_number = ?,
+
+                    photo_url = ?,
+                    blood_group = ?,
+
+                    father_name = ?,
+                    mother_name = ?,
+
+                    parent_phone = ?,
+                    parent_email = ?,
+
+                    address = ?
+
+                WHERE student_id = ?
+
+            `;
+
+
+            const studentValues = [
+
+                studentData.first_name,
+
+                studentData.middle_name ||
+                null,
+
+                studentData.last_name ||
+                null,
+
+                studentData.date_of_birth,
+
+                studentData.gender,
+
+                studentData.udise_number ||
+                null,
+
+                studentData.emis_number ||
+                null,
+
+                studentData.photo_url ||
+                null,
+
+                studentData.blood_group ||
+                null,
+
+                studentData.father_name ||
+                null,
+
+                studentData.mother_name ||
+                null,
+
+                studentData.parent_phone ||
+                null,
+
+                studentData.parent_email ||
+                null,
+
+                studentData.address ||
+                null,
+
+                studentId
+
+            ];
+
+
+            db.query(
+
+                studentSql,
+
+                studentValues,
+
+                (err) => {
+
+                    if (err) {
+
+                        return db.rollback(
+                            () => reject(err)
+                        );
+
+                    }
+
+
+                    // ==========================================
+                    // 2. UPDATE STUDENT PARENTS TABLE
+                    // ==========================================
+
+                    const parentSql = `
+
+                        UPDATE student_parents
+
+                        SET
+
+                            father_name = ?,
+                            father_qualification = ?,
+                            father_occupation = ?,
+                            father_designation = ?,
+                            father_company = ?,
+                            father_mobile = ?,
+                            father_email = ?,
+
+                            mother_name = ?,
+                            mother_qualification = ?,
+                            mother_occupation = ?,
+                            mother_designation = ?,
+                            mother_company = ?,
+                            mother_mobile = ?,
+                            mother_email = ?,
+
+                            residential_address = ?
+
+                        WHERE student_id = ?
+
+                    `;
+
+
+                    const parentValues = [
+
+                        studentData.father_name ||
+                        null,
+
+                        studentData.father_qualification ||
+                        null,
+
+                        studentData.father_occupation ||
+                        null,
+
+                        studentData.father_designation ||
+                        null,
+
+                        studentData.father_company ||
+                        null,
+
+                        studentData.father_mobile ||
+                        null,
+
+                        studentData.father_email ||
+                        null,
+
+
+                        studentData.mother_name ||
+                        null,
+
+                        studentData.mother_qualification ||
+                        null,
+
+                        studentData.mother_occupation ||
+                        null,
+
+                        studentData.mother_designation ||
+                        null,
+
+                        studentData.mother_company ||
+                        null,
+
+                        studentData.mother_mobile ||
+                        null,
+
+                        studentData.mother_email ||
+                        null,
+
+
+                        studentData.residential_address ||
+
+                        studentData.address ||
+
+                        null,
+
+
+                        studentId
+
+                    ];
+
+
+                    db.query(
+
+                        parentSql,
+
+                        parentValues,
+
+                        (err) => {
+
+                            if (err) {
+
+                                return db.rollback(
+                                    () => reject(err)
+                                );
+
+                            }
+
+
+                            // ==========================================
+                            // 3. UPDATE STUDENT ENROLLMENT
+                            // ==========================================
+
+                            const enrollmentSql = `
+
+                                UPDATE student_enrollments
+
+                                SET
+
+                                    academic_year_id = ?,
+                                    board_id = ?,
+                                    grade_id = ?,
+                                    section_id = ?,
+
+                                    roll_number = ?,
+
+                                    student_status = ?
+
+                                WHERE student_id = ?
+
+                            `;
+
+
+                            const enrollmentValues = [
+
+                                studentData.academic_year_id,
+
+                                studentData.board_id,
+
+                                studentData.grade_id,
+
+                                studentData.section_id,
+
+                                studentData.roll_number ||
+                                null,
+
+                                studentData.student_status ||
+                                "ACTIVE",
+
+                                studentId
+
+                            ];
+
+
+                            db.query(
+
+                                enrollmentSql,
+
+                                enrollmentValues,
+
+                                (err) => {
+
+                                    if (err) {
+
+                                        return db.rollback(
+                                            () => reject(err)
+                                        );
+
+                                    }
+
+
+                                    // ==========================================
+                                    // COMMIT TRANSACTION
+                                    // ==========================================
+
+                                    db.commit(
+
+                                        (err) => {
+
+                                            if (err) {
+
+                                                return db.rollback(
+                                                    () => reject(err)
+                                                );
+
+                                            }
+
+
+                                            resolve({
+
+                                                student_id:
+                                                    studentId,
+
+                                                message:
+                                                    "Student updated successfully"
+
+                                            });
+
+                                        }
+
+                                    );
+
+                                }
+
+                            );
+
+                        }
+
+                    );
+
+                }
+
+            );
+
+        });
+
+    });
+
+};
 
                                     // ==========================================
                                     // 4. COMMIT TRANSACTION
@@ -867,6 +1205,346 @@ const createStudent = (
 
 };
 
+// ==========================================
+// Update Student
+// ==========================================
+
+const updateStudent = (
+    studentId,
+    studentData
+) => {
+
+    return new Promise((resolve, reject) => {
+
+        db.beginTransaction((err) => {
+
+            if (err) {
+
+                return reject(err);
+
+            }
+
+
+            // ==========================================
+            // 1. UPDATE STUDENTS TABLE
+            // ==========================================
+
+            const studentSql = `
+
+                UPDATE students
+
+                SET
+
+                    first_name = ?,
+                    middle_name = ?,
+                    last_name = ?,
+
+                    date_of_birth = ?,
+                    gender = ?,
+
+                    udise_number = ?,
+                    emis_number = ?,
+
+                    photo_url = ?,
+
+                    blood_group = ?,
+
+                    father_name = ?,
+                    mother_name = ?,
+
+                    parent_phone = ?,
+                    parent_email = ?,
+
+                    address = ?
+
+                WHERE student_id = ?
+
+            `;
+
+
+            const studentValues = [
+
+                studentData.first_name,
+
+                studentData.middle_name ||
+                null,
+
+                studentData.last_name ||
+                null,
+
+                studentData.date_of_birth,
+
+                studentData.gender,
+
+                studentData.udise_number ||
+                null,
+
+                studentData.emis_number ||
+                null,
+
+                studentData.photo_url ||
+                null,
+
+                studentData.blood_group ||
+                null,
+
+                studentData.father_name ||
+                null,
+
+                studentData.mother_name ||
+                null,
+
+                studentData.father_mobile ||
+                studentData.mother_mobile ||
+                null,
+
+                studentData.father_email ||
+                studentData.mother_email ||
+                null,
+
+                studentData.address ||
+                null,
+
+                studentId
+
+            ];
+
+
+            db.query(
+
+                studentSql,
+
+                studentValues,
+
+                (err) => {
+
+                    if (err) {
+
+                        return db.rollback(
+                            () => reject(err)
+                        );
+
+                    }
+
+
+                    // ==========================================
+                    // 2. UPDATE PARENT DETAILS
+                    // ==========================================
+
+                    const parentSql = `
+
+                        UPDATE student_parents
+
+                        SET
+
+                            father_name = ?,
+                            father_qualification = ?,
+                            father_occupation = ?,
+                            father_designation = ?,
+                            father_company = ?,
+                            father_mobile = ?,
+                            father_email = ?,
+
+                            mother_name = ?,
+                            mother_qualification = ?,
+                            mother_occupation = ?,
+                            mother_designation = ?,
+                            mother_company = ?,
+                            mother_mobile = ?,
+                            mother_email = ?,
+
+                            residential_address = ?
+
+                        WHERE student_id = ?
+
+                    `;
+
+
+                    const parentValues = [
+
+                        studentData.father_name ||
+                        null,
+
+                        studentData.father_qualification ||
+                        null,
+
+                        studentData.father_occupation ||
+                        null,
+
+                        studentData.father_designation ||
+                        null,
+
+                        studentData.father_company ||
+                        null,
+
+                        studentData.father_mobile ||
+                        null,
+
+                        studentData.father_email ||
+                        null,
+
+
+                        studentData.mother_name ||
+                        null,
+
+                        studentData.mother_qualification ||
+                        null,
+
+                        studentData.mother_occupation ||
+                        null,
+
+                        studentData.mother_designation ||
+                        null,
+
+                        studentData.mother_company ||
+                        null,
+
+                        studentData.mother_mobile ||
+                        null,
+
+                        studentData.mother_email ||
+                        null,
+
+
+                        studentData.residential_address ||
+
+                        studentData.address ||
+
+                        null,
+
+
+                        studentId
+
+                    ];
+
+
+                    db.query(
+
+                        parentSql,
+
+                        parentValues,
+
+                        (err) => {
+
+                            if (err) {
+
+                                return db.rollback(
+                                    () => reject(err)
+                                );
+
+                            }
+
+
+                            // ==========================================
+                            // 3. UPDATE ENROLLMENT
+                            // ==========================================
+
+                            const enrollmentSql = `
+
+                                UPDATE student_enrollments
+
+                                SET
+
+                                    academic_year_id = ?,
+                                    board_id = ?,
+                                    grade_id = ?,
+                                    section_id = ?,
+
+                                    roll_number = ?,
+
+                                    student_status = ?
+
+                                WHERE student_id = ?
+
+                            `;
+
+
+                            const enrollmentValues = [
+
+                                studentData.academic_year_id,
+
+                                studentData.board_id,
+
+                                studentData.grade_id,
+
+                                studentData.section_id,
+
+                                studentData.roll_number ||
+                                null,
+
+                                studentData.student_status ||
+                                "ACTIVE",
+
+                                studentId
+
+                            ];
+
+
+                            db.query(
+
+                                enrollmentSql,
+
+                                enrollmentValues,
+
+                                (err) => {
+
+                                    if (err) {
+
+                                        return db.rollback(
+                                            () => reject(err)
+                                        );
+
+                                    }
+
+
+                                    // ==========================================
+                                    // 4. COMMIT TRANSACTION
+                                    // ==========================================
+
+                                    db.commit(
+
+                                        (err) => {
+
+                                            if (err) {
+
+                                                return db.rollback(
+                                                    () => reject(err)
+                                                );
+
+                                            }
+
+
+                                            resolve({
+
+                                                student_id:
+                                                    studentId,
+
+                                                message:
+                                                    "Student updated successfully"
+
+                                            });
+
+                                        }
+
+                                    );
+
+                                }
+
+                            );
+
+                        }
+
+                    );
+
+                }
+
+            );
+
+        });
+
+    });
+
+};
 
 // ==========================================
 // EXPORTS
@@ -884,6 +1562,8 @@ module.exports = {
 
     getNextAdmissionNumber,
 
-    createStudent
+    createStudent,
+
+    updateStudent
 
 };

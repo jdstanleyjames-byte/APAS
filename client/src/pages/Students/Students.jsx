@@ -227,6 +227,57 @@ function Students() {
 
     };
 
+    // =========================================================
+// HANDLE SAVE EDITED STUDENT
+// =========================================================
+
+const handleSaveEditedStudent = async (student) => {
+
+    try {
+
+        console.log(
+            "Saving Edited Student:",
+            student
+        );
+
+        const response = await axios.put(
+            `http://localhost:3000/api/students/${student.student_id}`,
+            student
+        );
+
+        console.log(
+            "Student Update Response:",
+            response.data
+        );
+
+        // Refresh student table
+        await loadStudents();
+
+        // Close edit dialog
+        setOpenEditStudent(false);
+
+        // Clear selected student
+        setSelectedStudent(null);
+
+        alert(
+            "Student details updated successfully."
+        );
+
+    } catch (err) {
+
+        console.error(
+            "Save Edited Student Error:",
+            err
+        );
+
+        alert(
+            err.response?.data?.message ||
+            "Failed to update student details."
+        );
+
+    }
+
+};
 
     // =========================================================
     // HANDLE CLOSE EDIT STUDENT
@@ -241,44 +292,34 @@ function Students() {
     };
 
 
-    // =========================================================
-    // HANDLE SAVE EDITED STUDENT
-    // =========================================================
+    const handleSaveStudent = async (updatedStudent) => {
+    try {
+        console.log("Saving Student:", updatedStudent);
 
-    const handleSaveEditedStudent = async (student) => {
+        await axios.put(
+            `http://localhost:3000/api/students/${updatedStudent.student_id}`,
+            updatedStudent
+        );
 
-        try {
+        alert("Student updated successfully.");
 
-            console.log(
-                "Save Student:",
-                student
-            );
+        await loadStudents();
 
+        setOpenEditStudent(false);
+        setSelectedStudent(null);
 
-            // =================================================
-            // TEMPORARY
-            // We will connect this to PUT/PATCH API next
-            // =================================================
+    } catch (err) {
+        console.error(
+            "Update Student Error:",
+            err
+        );
 
-            await loadStudents();
-
-
-            setOpenEditStudent(false);
-
-            setSelectedStudent(null);
-
-
-        } catch (err) {
-
-            console.error(
-                "Save Edited Student Error:",
-                err
-            );
-
-        }
-
-    };
-
+        alert(
+            err.response?.data?.message ||
+            "Failed to update student."
+        );
+    }
+};
 
     // =========================================================
     // HANDLE PRINT STUDENT

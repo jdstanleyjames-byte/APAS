@@ -26,5 +26,10 @@ router.get(
 
 router.get("/:id", studentController.getStudentById);
 
+router.put(
+    "/:id",
+    studentController.updateStudent
+);
+
 
 module.exports = router;
