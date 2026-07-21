@@ -15,4 +15,9 @@ router.put(
     settingsController.updateSetting
 );
 
+router.get(
+    "/academic-years",
+    settingsController.getAcademicYears
+);
+
 module.exports = router;

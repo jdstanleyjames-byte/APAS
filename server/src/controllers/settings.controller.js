@@ -87,7 +87,39 @@ const updateSetting = async (req, res) => {
 
 };
 
+const getAcademicYears = async (req, res) => {
+
+    try {
+
+        const years =
+            await settingsService.getAcademicYears();
+
+        sendResponse(
+            res,
+            200,
+            true,
+            "Academic years fetched successfully",
+            years
+        );
+
+    } catch (err) {
+
+        console.log(err);
+
+        sendResponse(
+            res,
+            500,
+            false,
+            "Database error",
+            null
+        );
+
+    }
+
+};
+
 module.exports = {
     getSettings,
-    updateSetting
+    updateSetting,
+    getAcademicYears
 };

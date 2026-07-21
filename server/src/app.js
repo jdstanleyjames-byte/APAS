@@ -6,6 +6,7 @@ const boardRoutes = require("./routes/board.routes");
 const gradeRoutes = require("./routes/grade.routes");
 const settingsRoutes = require("./routes/settings.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
+const sectionRoutes = require("./routes/section.routes");
 
 const app = express();
 
@@ -41,6 +42,7 @@ app.use("/api/boards", boardRoutes);
 app.use("/api/grades", gradeRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/sections", sectionRoutes);
 
 
 // =============================

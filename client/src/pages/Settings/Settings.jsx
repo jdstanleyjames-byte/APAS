@@ -1,0 +1,916 @@
+import { useEffect, useState } from "react";
+
+import {
+    Box,
+    Typography,
+    Paper,
+    Grid,
+    TextField,
+    MenuItem,
+    Button,
+    Table,
+    TableHead,
+    TableBody,
+    TableRow,
+    TableCell,
+    Chip,
+    IconButton,
+    Alert,
+    CircularProgress,
+    Divider
+} from "@mui/material";
+
+import {
+    getBoards,
+    getGradesByBoard
+} from "../../services/settings.service";
+
+import {
+    getAllSections,
+    createSection,
+    updateSectionStatus
+} from "../../services/sections.service";
+
+import EditStudentDialog
+    from "../../components/students/EditStudentDialog";
+
+    
+// ==========================================
+// SETTINGS PAGE
+// ==========================================
+
+function Settings() {
+
+    // ==========================================
+    // STATE
+    // ==========================================
+
+    const [boards, setBoards] =
+        useState([]);
+
+    const [grades, setGrades] =
+        useState([]);
+
+    const [sections, setSections] =
+        useState([]);
+
+    const [selectedBoard, setSelectedBoard] =
+        useState("");
+
+    const [selectedGrade, setSelectedGrade] =
+        useState("");
+
+    const [newSectionName, setNewSectionName] =
+        useState("");
+
+    const [loading, setLoading] =
+        useState(false);
+
+    const [sectionLoading, setSectionLoading] =
+        useState(false);
+
+    const [error, setError] =
+        useState("");
+
+    const [success, setSuccess] =
+        useState("");
+
+
+    // ==========================================
+    // LOAD INITIAL DATA
+    // ==========================================
+
+useEffect(() => {
+
+    loadBoards();
+
+    loadSections();
+
+}, []);
+
+
+    // ==========================================
+    // LOAD BOARDS
+    // ==========================================
+
+    const loadBoards = async () => {
+
+        try {
+
+            const response =
+                await getBoards();
+
+            setBoards(
+                response.data || []
+            );
+
+        } catch (err) {
+
+            console.error(
+                "Load Boards Error:",
+                err
+            );
+
+            setError(
+                "Unable to load boards."
+            );
+
+        }
+
+    };
+
+
+    // ==========================================
+    // LOAD GRADES
+    // ==========================================
+
+    
+
+    // ==========================================
+    // LOAD ALL SECTIONS
+    // ==========================================
+
+    const loadSections = async () => {
+
+        try {
+
+            setLoading(true);
+
+            const response =
+                await getAllSections();
+
+            setSections(
+                response.data || []
+            );
+
+        } catch (err) {
+
+            console.error(
+                "Load Sections Error:",
+                err
+            );
+
+            setError(
+                "Unable to load sections."
+            );
+
+        } finally {
+
+            setLoading(false);
+
+        }
+
+    };
+
+
+    // ==========================================
+    // HANDLE BOARD CHANGE
+    // ==========================================
+
+ const handleBoardChange = async (e) => {
+
+    const boardId =
+        e.target.value;
+
+
+    // Save selected board
+
+    setSelectedBoard(
+        boardId
+    );
+
+
+    // Reset selected grade
+
+    setSelectedGrade("");
+
+
+    // Clear previous grades
+
+    setGrades([]);
+
+
+    // No board selected
+
+    if (!boardId) {
+
+        return;
+
+    }
+
+
+    try {
+
+        setLoading(true);
+
+        setError("");
+
+
+        const response =
+            await getGradesByBoard(
+                boardId
+            );
+
+
+        setGrades(
+            response.data || []
+        );
+
+
+    } catch (err) {
+
+        console.error(
+            "Load Grades By Board Error:",
+            err
+        );
+
+
+        setError(
+            "Unable to load grades for the selected board."
+        );
+
+
+    } finally {
+
+        setLoading(false);
+
+    }
+
+};
+
+
+    // ==========================================
+    // FILTER GRADES BY BOARD
+    // ==========================================
+
+
+
+
+    // ==========================================
+    // FILTER SECTIONS
+    // ==========================================
+
+    const filteredSections =
+        sections.filter(
+            (section) => {
+
+                const gradeMatch =
+                    !selectedGrade ||
+                    String(
+                        section.grade_id
+                    ) ===
+                    String(
+                        selectedGrade
+                    );
+
+                return gradeMatch;
+
+            }
+        );
+
+
+    // ==========================================
+    // ADD NEW SECTION
+    // ==========================================
+
+    const handleAddSection = async () => {
+
+        setError("");
+
+        setSuccess("");
+
+
+        // ==========================================
+        // VALIDATION
+        // ==========================================
+
+        if (!selectedGrade) {
+
+            setError(
+                "Please select a grade first."
+            );
+
+            return;
+
+        }
+
+
+        if (
+            !newSectionName.trim()
+        ) {
+
+            setError(
+                "Please enter a section name."
+            );
+
+            return;
+
+        }
+
+
+        try {
+
+            setSectionLoading(true);
+
+
+            await createSection(
+                Number(selectedGrade),
+                newSectionName.trim()
+            );
+
+
+            setSuccess(
+                "Section created successfully."
+            );
+
+
+            setNewSectionName("");
+
+
+            // Reload sections
+
+            await loadSections();
+
+
+        } catch (err) {
+
+            console.error(
+                "Create Section Error:",
+                err
+            );
+
+
+            const message =
+                err?.response?.data?.message ||
+                "Unable to create section.";
+
+
+            setError(
+                message
+            );
+
+        } finally {
+
+            setSectionLoading(false);
+
+        }
+
+    };
+
+
+    // ==========================================
+    // TOGGLE SECTION STATUS
+    // ==========================================
+
+    const handleToggleStatus = async (
+        section
+    ) => {
+
+        setError("");
+
+        setSuccess("");
+
+
+        try {
+
+            setSectionLoading(true);
+
+
+            await updateSectionStatus(
+
+                section.section_id,
+
+                !section.is_active
+
+            );
+
+
+            setSuccess(
+
+                section.is_active
+
+                    ? "Section deactivated successfully."
+
+                    : "Section activated successfully."
+
+            );
+
+
+            // Reload sections
+
+            await loadSections();
+
+
+        } catch (err) {
+
+            console.error(
+                "Update Section Status Error:",
+                err
+            );
+
+
+            const message =
+                err?.response?.data?.message ||
+                "Unable to update section status.";
+
+
+            setError(
+                message
+            );
+
+        } finally {
+
+            setSectionLoading(false);
+
+        }
+
+    };
+
+
+    // ==========================================
+    // RENDER
+    // ==========================================
+
+    return (
+
+        <Box
+            sx={{
+                p: 3
+            }}
+        >
+
+            {/* ================================== */}
+            {/* PAGE TITLE */}
+            {/* ================================== */}
+
+            <Typography
+                variant="h4"
+                fontWeight="bold"
+                sx={{
+                    mb: 1
+                }}
+            >
+                Settings
+            </Typography>
+
+
+            <Typography
+                variant="body1"
+                color="text.secondary"
+                sx={{
+                    mb: 3
+                }}
+            >
+                Manage academic configuration
+                and school settings.
+            </Typography>
+
+
+            {/* ================================== */}
+            {/* ALERTS */}
+            {/* ================================== */}
+
+            {error && (
+
+                <Alert
+                    severity="error"
+                    sx={{
+                        mb: 2
+                    }}
+                    onClose={() =>
+                        setError("")
+                    }
+                >
+                    {error}
+                </Alert>
+
+            )}
+
+
+            {success && (
+
+                <Alert
+                    severity="success"
+                    sx={{
+                        mb: 2
+                    }}
+                    onClose={() =>
+                        setSuccess("")
+                    }
+                >
+                    {success}
+                </Alert>
+
+            )}
+
+
+            {/* ================================== */}
+            {/* SECTION MANAGEMENT */}
+            {/* ================================== */}
+
+            <Paper
+                elevation={2}
+                sx={{
+                    p: 3
+                }}
+            >
+
+                <Typography
+                    variant="h5"
+                    fontWeight="bold"
+                    sx={{
+                        mb: 1
+                    }}
+                >
+                    Section Management
+                </Typography>
+
+
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{
+                        mb: 3
+                    }}
+                >
+                    Add, activate, or deactivate
+                    sections for each grade.
+                </Typography>
+
+
+                <Divider
+                    sx={{
+                        mb: 3
+                    }}
+                />
+
+
+                {/* ================================== */}
+                {/* BOARD & GRADE SELECTION */}
+                {/* ================================== */}
+
+                <Grid
+                    container
+                    spacing={2}
+                    sx={{
+                        mb: 3
+                    }}
+                >
+
+                    {/* Board */}
+
+                    <Grid
+                        item
+                        xs={12}
+                        md={6}
+                    >
+
+                        <TextField
+                            select
+                            fullWidth
+                            label="Board"
+                            value={
+                                selectedBoard
+                            }
+                            onChange={
+                                handleBoardChange
+                            }
+                        >
+
+                            <MenuItem value="">
+                                Select Board
+                            </MenuItem>
+
+
+                            {boards.map(
+                                (board) => (
+
+                                    <MenuItem
+                                        key={
+                                            board.board_id
+                                        }
+                                        value={
+                                            board.board_id
+                                        }
+                                    >
+                                        {
+                                            board.board_name
+                                        }
+                                    </MenuItem>
+
+                                )
+                            )}
+
+                        </TextField>
+
+                    </Grid>
+
+
+                    {/* Grade */}
+
+                    <Grid
+                        item
+                        xs={12}
+                        md={6}
+                    >
+
+                        <TextField
+                            select
+                            fullWidth
+                            label="Grade"
+                            value={
+                                selectedGrade
+                            }
+                            onChange={(e) =>
+                                setSelectedGrade(
+                                    e.target.value
+                                )
+                            }
+                            disabled={
+                                !selectedBoard
+                            }
+                        >
+
+                            <MenuItem value="">
+                                Select Grade
+                            </MenuItem>
+
+
+                            {grades.map(
+    (grade) => (
+
+        <MenuItem
+            key={
+                grade.grade_id
+            }
+            value={
+                grade.grade_id
+            }
+        >
+            {
+                grade.grade_name
+            }
+        </MenuItem>
+
+    )
+)}
+
+                        </TextField>
+
+                    </Grid>
+
+                </Grid>
+
+
+                {/* ================================== */}
+                {/* ADD SECTION */}
+                {/* ================================== */}
+
+                <Grid
+                    container
+                    spacing={2}
+                    sx={{
+                        mb: 3
+                    }}
+                >
+
+                    <Grid
+                        item
+                        xs={12}
+                        md={8}
+                    >
+
+                        <TextField
+                            fullWidth
+                            label="New Section Name"
+                            placeholder="Example: A"
+                            value={
+                                newSectionName
+                            }
+                            onChange={(e) =>
+                                setNewSectionName(
+                                    e.target.value
+                                )
+                            }
+                            disabled={
+                                !selectedGrade ||
+                                sectionLoading
+                            }
+                        />
+
+                    </Grid>
+
+
+                    <Grid
+                        item
+                        xs={12}
+                        md={4}
+                    >
+
+                        <Button
+                            fullWidth
+                            variant="contained"
+                            sx={{
+                                height: "56px"
+                            }}
+                            onClick={
+                                handleAddSection
+                            }
+                            disabled={
+                                !selectedGrade ||
+                                sectionLoading
+                            }
+                        >
+
+                            {sectionLoading
+                                ? (
+                                    <CircularProgress
+                                        size={24}
+                                        color="inherit"
+                                    />
+                                )
+                                : "Add Section"
+                            }
+
+                        </Button>
+
+                    </Grid>
+
+                </Grid>
+
+
+                {/* ================================== */}
+                {/* SECTION TABLE */}
+                {/* ================================== */}
+
+                <Typography
+                    variant="h6"
+                    fontWeight="bold"
+                    sx={{
+                        mb: 2
+                    }}
+                >
+                    Sections
+                </Typography>
+
+
+                {loading ? (
+
+                    <Box
+                        sx={{
+                            display: "flex",
+                            justifyContent: "center",
+                            p: 4
+                        }}
+                    >
+
+                        <CircularProgress />
+
+                    </Box>
+
+                ) : (
+
+                    <Table>
+
+                        <TableHead>
+
+                            <TableRow>
+
+                                <TableCell>
+                                    Grade
+                                </TableCell>
+
+                                <TableCell>
+                                    Section
+                                </TableCell>
+
+                                <TableCell>
+                                    Status
+                                </TableCell>
+
+                                <TableCell
+                                    align="right"
+                                >
+                                    Action
+                                </TableCell>
+
+                            </TableRow>
+
+                        </TableHead>
+
+
+                        <TableBody>
+
+                            {filteredSections.length === 0 ? (
+
+                                <TableRow>
+
+                                    <TableCell
+                                        colSpan={4}
+                                        align="center"
+                                    >
+
+                                        No sections found.
+
+                                    </TableCell>
+
+                                </TableRow>
+
+                            ) : (
+
+                                filteredSections.map(
+                                    (section) => (
+
+                                        <TableRow
+                                            key={
+                                                section.section_id
+                                            }
+                                        >
+
+                                            <TableCell>
+                                                {
+                                                    section.grade_name
+                                                }
+                                            </TableCell>
+
+
+                                            <TableCell>
+                                                {
+                                                    section.section_name
+                                                }
+                                            </TableCell>
+
+
+                                            <TableCell>
+
+                                                <Chip
+                                                    label={
+                                                        section.is_active
+                                                            ? "Active"
+                                                            : "Inactive"
+                                                    }
+                                                    color={
+                                                        section.is_active
+                                                            ? "success"
+                                                            : "default"
+                                                    }
+                                                    size="small"
+                                                />
+
+                                            </TableCell>
+
+
+                                            <TableCell
+                                                align="right"
+                                            >
+
+                                                <Button
+                                                    size="small"
+                                                    variant="outlined"
+                                                    color={
+                                                        section.is_active
+                                                            ? "error"
+                                                            : "success"
+                                                    }
+                                                    onClick={() =>
+                                                        handleToggleStatus(
+                                                            section
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        sectionLoading
+                                                    }
+                                                >
+
+                                                    {section.is_active
+                                                        ? "Deactivate"
+                                                        : "Activate"
+                                                    }
+
+                                                </Button>
+
+                                            </TableCell>
+
+                                        </TableRow>
+
+                                    )
+                                )
+
+                            )}
+
+                        </TableBody>
+
+                    </Table>
+
+                )}
+
+            </Paper>
+
+        </Box>
+
+    );
+
+}
+
+
+export default Settings;

@@ -10,6 +10,8 @@ import {
     Divider
 } from "@mui/material";
 
+import { Link, useLocation } from "react-router-dom";
+
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import SchoolIcon from "@mui/icons-material/School";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
@@ -22,27 +24,32 @@ const menuItems = [
     {
         text: "Dashboard",
         icon: <DashboardIcon />,
-        active: true
+        path: "/"
     },
     {
         text: "Students",
-        icon: <SchoolIcon />
+        icon: <SchoolIcon />,
+        path: "/students"
     },
     {
         text: "Admissions",
-        icon: <PersonAddAlt1Icon />
+        icon: <PersonAddAlt1Icon />,
+        path: "/admissions"
     },
     {
         text: "Reports",
-        icon: <AssessmentIcon />
+        icon: <AssessmentIcon />,
+        path: "/reports"
     },
     {
         text: "Settings",
-        icon: <SettingsIcon />
+        icon: <SettingsIcon />,
+        path: "/settings"
     }
 ];
 
 function Sidebar() {
+    const location = useLocation();
 
     return (
 
@@ -98,14 +105,30 @@ function Sidebar() {
 
                 {menuItems.map((item) => (
 
-                    <ListItemButton
-                        key={item.text}
-                        selected={item.active}
-                        sx={{
-                            borderRadius: 2,
-                            mb: 1
-                        }}
-                    >
+<ListItemButton
+    key={item.text}
+    component={Link}
+    to={item.path}
+    selected={location.pathname === item.path}
+    sx={{
+        borderRadius: 2,
+        mb: 1,
+
+        "&.Mui-selected": {
+            backgroundColor: "#1976D2",
+            color: "#fff",
+
+            "& .MuiListItemIcon-root": {
+                color: "#fff"
+            }
+        },
+
+        "&:hover": {
+            backgroundColor: "#E3F2FD"
+        }
+    }}
+
+                 >
 
                         <ListItemIcon>
 

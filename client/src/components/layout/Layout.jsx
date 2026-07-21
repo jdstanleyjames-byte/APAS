@@ -1,9 +1,10 @@
 import { Box, Toolbar } from "@mui/material";
+import { Outlet } from "react-router-dom";
 
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 
-function Layout({ children }) {
+function Layout() {
     return (
         <Box sx={{ display: "flex" }}>
 
@@ -17,12 +18,12 @@ function Layout({ children }) {
                     flexGrow: 1,
                     backgroundColor: "#F5F7FA",
                     minHeight: "100vh",
-                    p: 3
+                    p: 3,
                 }}
             >
                 <Toolbar />
 
-                {children}
+                <Outlet />
 
             </Box>
 

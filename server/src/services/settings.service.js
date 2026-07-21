@@ -86,8 +86,37 @@ const getSetting = (key) => {
 
 };
 
+// ==========================================
+// Get Academic Years
+// ==========================================
+
+const getAcademicYears = () => {
+
+    return new Promise((resolve, reject) => {
+
+        const sql = `
+            SELECT
+                academic_year_id,
+                academic_year
+            FROM academic_years
+            ORDER BY academic_year DESC
+        `;
+
+        db.query(sql, (err, results) => {
+
+            if (err) return reject(err);
+
+            resolve(results);
+
+        });
+
+    });
+
+};  
+
 module.exports = {
     getSettings,
     getSetting,
-    updateSetting
+    updateSetting,
+    getAcademicYears
 };

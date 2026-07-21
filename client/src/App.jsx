@@ -1,18 +1,7 @@
-import Layout from "./components/layout/Layout";
-import Dashboard from "./pages/Dashboard/Dashboard";
+import AppRoutes from "./routes/AppRoutes";
 
 function App() {
-
-    return (
-
-        <Layout>
-
-            <Dashboard />
-
-        </Layout>
-
-    );
-
+    return <AppRoutes />;
 }
 
 export default App;

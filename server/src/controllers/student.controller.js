@@ -185,50 +185,63 @@ const searchStudents = async (req, res) => {
 
 const createStudent = async (req, res) => {
 
-    // Step 1 - Validate Input
-    const errors = validateStudent(req.body);
+    try {
 
-    if (errors.length > 0) {
+        const errors = validateStudent(req.body);
+
+        if (errors.length > 0) {
+
+            return sendResponse(
+                res,
+                400,
+                false,
+                "Validation Failed",
+                errors
+            );
+
+        }
+
+        const admissionExists =
+            await studentService.checkAdmissionNumberExists(
+                req.body.admission_number
+            );
+
+        if (admissionExists) {
+
+            return sendResponse(
+                res,
+                409,
+                false,
+                "Admission Number already exists.",
+                null
+            );
+
+        }
+
+        const student =
+            await studentService.createStudent(req.body);
 
         return sendResponse(
             res,
-            400,
-            false,
-            "Validation Failed",
-            errors
+            201,
+            true,
+            "Student admitted successfully",
+            student
         );
 
-    }
+    } catch (err) {
 
-    // Step 2 - Check Duplicate Admission Number
-    const admissionExists =
-        await studentService.checkAdmissionNumberExists(
-            req.body.admission_number
-        );
-
-    if (admissionExists) {
+        console.error(err);
 
         return sendResponse(
             res,
-            409,
+            500,
             false,
-            "Admission Number already exists.",
+            "Database error",
             null
         );
 
     }
-
-    // Step 3 - Continue
-    const student =
-    await studentService.createStudent(req.body);
-
-return sendResponse(
-    res,
-    201,
-    true,
-    "Student admitted successfully",
-    student
-);
 
 };
 // ==============================
