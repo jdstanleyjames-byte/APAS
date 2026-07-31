@@ -7,17 +7,23 @@ import { useAuth } from "../../auth/AuthContext";
 function AccessPage({ setup = false }) {
     const navigate = useNavigate();
     const { refresh } = useAuth();
-    const [loading, setLoading] = useState(setup);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [form, setForm] = useState({ full_name: "Stan", email: "jdstanleyjames@gmail.com", password: "", confirm: "" });
     const [notice] = useState(() => { const message=sessionStorage.getItem("apas_auth_message"); sessionStorage.removeItem("apas_auth_message"); return message; });
 
     useEffect(() => {
-        if (!setup) return;
-        axios.get("http://localhost:3000/api/v1/auth/setup-status")
-            .then((response) => { if (!response.data.data.setup_required) navigate("/login", { replace: true }); })
-            .catch(() => setError("Unable to check initial setup status."))
-            .finally(() => setLoading(false));
+        const initialise = async () => {
+            try {
+                await axios.get("http://localhost:3000/api/v1/auth/csrf-token");
+                if (setup) {
+                    const response = await axios.get("http://localhost:3000/api/v1/auth/setup-status");
+                    if (!response.data.data.setup_required) navigate("/login", { replace: true });
+                }
+            } catch { setError(setup ? "Unable to check initial setup status." : "Unable to start secure sign-in."); }
+            finally { setLoading(false); }
+        };
+        void initialise();
     }, [navigate, setup]);
 
     const submit = async (event) => {
@@ -27,8 +33,7 @@ function AccessPage({ setup = false }) {
             setLoading(true);
             const endpoint = setup ? "initial-setup" : "login";
             const payload = setup ? { full_name: form.full_name, email: form.email, password: form.password } : { email: form.email, password: form.password };
-            const response = await axios.post(`http://localhost:3000/api/v1/auth/${endpoint}`, payload);
-            localStorage.setItem("apas_session_token", response.data.data.token);
+            await axios.post(`http://localhost:3000/api/v1/auth/${endpoint}`, payload);
             await refresh();
             navigate("/", { replace: true });
         } catch (requestError) { setError(requestError.response?.data?.message || "Unable to continue."); }

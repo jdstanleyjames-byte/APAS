@@ -13,6 +13,7 @@ const auditRoutes = require("./routes/audit.routes");
 const authRoutes = require("./routes/auth.routes");
 const resolveTenant = require("./middleware/tenant.middleware");
 const { requireAuth } = require("./middleware/auth.middleware");
+const { requireCsrf } = require("./middleware/csrf.middleware");
 
 const app = express();
 
@@ -20,10 +21,9 @@ const app = express();
 // CORS
 // =============================
 
-app.use(cors({
-    origin: "http://localhost:5173",
-    credentials: true
-}));
+const allowedOrigins = (process.env.APAS_WEB_ORIGIN || "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean);
+app.set("trust proxy", process.env.APAS_TRUST_PROXY === "true");
+app.use(cors({ origin(origin, callback) { return callback(null, !origin || allowedOrigins.includes(origin)); }, credentials: true }));
 
 // =============================
 // Middleware
@@ -45,6 +45,7 @@ app.use(resolveTenant);
 app.use("/api", homeRoutes);
 app.use("/api/v1/auth", authRoutes);
 app.use(requireAuth);
+app.use(requireCsrf);
 
 app.use("/api/students", studentLifecycleRoutes);
 app.use("/api/students", studentRoutes);

@@ -1,4 +1,5 @@
 const API_BASE_URL = "http://localhost:3000/api";
+import { apiFetch } from "./http";
 
 
 // ==========================================
@@ -7,7 +8,7 @@ const API_BASE_URL = "http://localhost:3000/api";
 
 export const getAcademicYears = async () => {
 
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/academic-years`
     );
 
@@ -28,7 +29,7 @@ export const getAcademicYears = async () => {
 
 export const getActiveAcademicYear = async () => {
 
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/academic-years/active`
     );
 
@@ -51,7 +52,7 @@ export const getAcademicYearById = async (
     id
 ) => {
 
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/academic-years/${id}`
     );
 
@@ -74,7 +75,7 @@ export const createAcademicYear = async (
     academicYearData
 ) => {
 
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/academic-years`,
         {
             method: "POST",
@@ -114,7 +115,7 @@ export const updateAcademicYear = async (
     academicYearData
 ) => {
 
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/academic-years/${id}`,
         {
             method: "PUT",
@@ -153,7 +154,7 @@ export const activateAcademicYear = async (
     id
 ) => {
 
-    const response = await fetch(
+    const response = await apiFetch(
         `${API_BASE_URL}/academic-years/${id}/activate`,
         {
             method: "PUT"

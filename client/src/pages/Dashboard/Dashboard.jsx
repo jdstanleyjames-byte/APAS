@@ -100,17 +100,4 @@ function Dashboard() {
 
 }
 
-const loadDashboard = async () => {
-    try {
-        const response = await getDashboardSummary();
-
-        console.log(response);
-
-        setSummary(response.data);
-
-    } catch (err) {
-        console.log(err);
-    }
-};
-
 export default Dashboard;

@@ -10,14 +10,17 @@ import theme from "./styles/theme";
 import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 
+const csrfToken = () => document.cookie.split("; ").find((cookie) => cookie.startsWith("apas_csrf="))?.split("=")[1];
+axios.defaults.withCredentials = true;
 axios.interceptors.request.use((config) => {
-    const token = localStorage.getItem("apas_session_token");
-    if (token) config.headers.Authorization = `Bearer ${token}`;
-    config.headers["x-school-code"] = import.meta.env.VITE_APAS_SCHOOL_CODE || "SJPS-OMALUR";
+    if (!["get", "head", "options"].includes((config.method || "get").toLowerCase())) {
+        const token = csrfToken();
+        if (token) config.headers["X-CSRF-Token"] = decodeURIComponent(token);
+    }
     return config;
 });
 axios.interceptors.response.use((response) => response, (error) => {
-    if (error.response?.status === 401 && localStorage.getItem("apas_session_token")) window.dispatchEvent(new Event("apas:session-expired"));
+    if (error.response?.status === 401 && !error.config?.url?.includes("/auth/login")) window.dispatchEvent(new Event("apas:session-expired"));
     return Promise.reject(error);
 });
 

@@ -4,6 +4,12 @@ const auditService = require("../services/audit.service");
 const { hashPassword } = require("../utils/password");
 const db = require("../config/database");
 const sendResponse = require("../utils/response");
+const { checkLoginAllowed, recordFailure, recordSuccess } = require("../services/loginProtection.service");
+const { parseCookies, cookieOptions } = require("../utils/security");
+const { issueCsrfToken } = require("../middleware/csrf.middleware");
+const { SESSION_COOKIE } = require("../middleware/auth.middleware");
+
+const setSessionCookie = (res, token) => res.cookie(SESSION_COOKIE, token, cookieOptions(true));
 
 const login = async (req, res) => {
     const email = String(req.body.email || "").trim().toLowerCase();
@@ -11,11 +17,19 @@ const login = async (req, res) => {
     if (!email || !password) return sendResponse(res, 400, false, "Email and password are required", null);
 
     try {
+        const protection = await checkLoginAllowed(req.tenant.school_id, email, req);
+        if (!protection.allowed) return sendResponse(res, protection.status, false, protection.message, null);
         const user = await authService.login(req.tenant.school_id, email, password);
-        if (!user) return sendResponse(res, 401, false, "Invalid email or password", null);
+        if (!user) {
+            await recordFailure(protection.ids);
+            return sendResponse(res, 401, false, "Invalid email or password", null);
+        }
+        await recordSuccess(protection.ids);
         const token = await sessionService.createSession(req.tenant.school_id, user.user_id);
         await auditService.writeAuditLog({ schoolId:req.tenant.school_id, actorUserId:user.user_id, action:"auth.login", entityType:"user", entityId:String(user.user_id), ipAddress:req.ip });
-        return sendResponse(res, 200, true, "Login successful", { token, user: { user_id: user.user_id, full_name: user.full_name, email: user.email } });
+        setSessionCookie(res, token);
+        issueCsrfToken(req, res);
+        return sendResponse(res, 200, true, "Login successful", { user: { user_id: user.user_id, full_name: user.full_name, email: user.email } });
     } catch (error) {
         console.error("Login error:", error);
         return sendResponse(res, 500, false, "Unable to sign in", null);
@@ -46,11 +60,22 @@ const initialSetup = async (req, res) => {
         await connection.commit();
         await auditService.writeAuditLog({schoolId:req.tenant.school_id,actorUserId:userResult.insertId,action:"auth.initial_administrator_created",entityType:"user",entityId:String(userResult.insertId),afterData:{full_name:fullName,email},ipAddress:req.ip});
         const token=await sessionService.createSession(req.tenant.school_id,userResult.insertId);
-        return sendResponse(res,201,true,"Administrator account created",{token,user:{user_id:userResult.insertId,full_name:fullName,email}});
+        setSessionCookie(res, token);
+        issueCsrfToken(req, res);
+        return sendResponse(res,201,true,"Administrator account created",{user:{user_id:userResult.insertId,full_name:fullName,email}});
     } catch(error) { await connection.rollback(); console.error("Initial setup error:",error); return sendResponse(res,500,false,"Unable to create administrator account",null); }
 };
 
-const logout = async (req,res) => { const token=(req.get("authorization")||"").slice(7); await sessionService.revokeSession(token); await auditService.writeAuditLog({schoolId:req.tenant.school_id,actorUserId:req.auth.user_id,action:"auth.logout",entityType:"user",entityId:String(req.auth.user_id),ipAddress:req.ip}); return sendResponse(res,200,true,"Logged out",null); };
+const csrfToken = (req, res) => sendResponse(res, 200, true, "Security token issued", { csrf_token: issueCsrfToken(req, res) });
+
+const logout = async (req,res) => {
+    const token = parseCookies(req.get("cookie"))[SESSION_COOKIE];
+    if (token) await sessionService.revokeSession(token);
+    res.clearCookie(SESSION_COOKIE, cookieOptions(true));
+    res.clearCookie("apas_csrf", { ...cookieOptions(false), sameSite: "strict" });
+    await auditService.writeAuditLog({schoolId:req.tenant.school_id,actorUserId:req.auth.user_id,action:"auth.logout",entityType:"user",entityId:String(req.auth.user_id),ipAddress:req.ip});
+    return sendResponse(res,200,true,"Logged out",null);
+};
 
 const currentUser = async (req, res) => {
     try {
@@ -65,4 +90,4 @@ const currentUser = async (req, res) => {
     } catch (error) { return sendResponse(res, 500, false, "Unable to load current user", null); }
 };
 
-module.exports = { login, setupStatus, initialSetup, logout, currentUser };
+module.exports = { login, setupStatus, initialSetup, logout, currentUser, csrfToken };

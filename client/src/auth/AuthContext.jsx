@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import axios from "axios";
 
 const AuthContext = createContext(null);
@@ -9,17 +9,28 @@ export function AuthProvider({ children }) {
     const [loading, setLoading] = useState(true);
 
     const clearSession = (message = "Your session has expired. Please sign in again.") => {
-        localStorage.removeItem("apas_session_token");
         sessionStorage.setItem("apas_auth_message", message);
         setUser(null);
     };
     const refresh = async () => {
-        if (!localStorage.getItem("apas_session_token")) { setLoading(false); return; }
         try { const response = await axios.get(`${API_URL}/me`); setUser(response.data.data); }
-        catch { clearSession(); }
+        catch (error) { if (error.response?.status === 401) setUser(null); else clearSession("Unable to verify your session. Please sign in again."); }
         finally { setLoading(false); }
     };
-    useEffect(() => { refresh(); }, []);
+    useEffect(() => {
+        const bootstrapSession = async () => {
+            try {
+                const response = await axios.get(`${API_URL}/me`);
+                setUser(response.data.data);
+            } catch (error) {
+                if (error.response?.status === 401) setUser(null);
+                else clearSession("Unable to verify your session. Please sign in again.");
+            } finally {
+                setLoading(false);
+            }
+        };
+        void bootstrapSession();
+    }, []);
     useEffect(() => {
         const onExpired = () => clearSession();
         window.addEventListener("apas:session-expired", onExpired);
@@ -28,7 +39,8 @@ export function AuthProvider({ children }) {
     const logout = async () => {
         try { await axios.post(`${API_URL}/logout`); } finally { clearSession("You have been signed out."); }
     };
-    const value = useMemo(() => ({ user, loading, refresh, logout, setUser }), [user, loading]);
+    const value = { user, loading, refresh, logout, setUser };
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

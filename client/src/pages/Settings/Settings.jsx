@@ -14,7 +14,6 @@ import {
     TableRow,
     TableCell,
     Chip,
-    IconButton,
     Alert,
     CircularProgress,
     Divider,
@@ -33,14 +32,13 @@ import {
     updateSectionStatus
 } from "../../services/sections.service";
 
-import EditStudentDialog
-    from "../../components/students/EditStudentDialog";
-
 import AcademicYearForm
     from "../../components/academicYear/AcademicYearForm";
 
 import AcademicYearTable
     from "../../components/academicYear/AcademicYearTable";
+
+import SchoolProfileForm from "../../components/settings/SchoolProfileForm";
 
     
 // ==========================================
@@ -482,11 +480,14 @@ useEffect(() => {
                 variant="scrollable"
                 scrollButtons="auto"
             >
+                <Tab label="School Profile" />
                 <Tab label="Section Management" />
                 <Tab label="Academic Years" />
             </Tabs>
 
-            {settingsTab === 1 && (
+            {settingsTab === 0 && <SchoolProfileForm />}
+
+            {settingsTab === 2 && (
                 <Box>
                     <AcademicYearForm
                         editingAcademicYear={editingAcademicYear}
@@ -557,7 +558,7 @@ useEffect(() => {
             {/* SECTION MANAGEMENT */}
             {/* ================================== */}
 
-            {settingsTab === 0 && (<Paper
+            {settingsTab === 1 && (<Paper
                 elevation={2}
                 sx={{
                     p: 3

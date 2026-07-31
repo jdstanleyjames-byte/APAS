@@ -1,10 +1,10 @@
 const mysql = require("mysql2");
 
 const connection = mysql.createConnection({
-    host: "localhost",
-    user: "root",
-    password: "Stan@1990",
-    database: "apas_db"
+    host: process.env.APAS_DB_HOST || "localhost",
+    user: process.env.APAS_DB_USER || "root",
+    password: process.env.APAS_DB_PASSWORD || "",
+    database: process.env.APAS_DB_NAME || "apas_db"
 });
 
 connection.connect((err) => {

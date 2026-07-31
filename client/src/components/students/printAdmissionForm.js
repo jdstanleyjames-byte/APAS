@@ -130,7 +130,7 @@ export async function printAdmissionForm(studentId) {
     printWindow.document.close();
 
     try {
-        const response = await fetch(`${apiUrl}/${studentId}`);
+        const response = await fetch(`${apiUrl}/${studentId}`, { credentials: "include" });
         const payload = await response.json();
         if (!response.ok || !payload.success || !payload.data) {
             throw new Error(payload.message || "Unable to load the student record.");

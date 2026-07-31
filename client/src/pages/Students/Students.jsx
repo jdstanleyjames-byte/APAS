@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import {
     Box,
-    Typography,
-    Button
+    Typography
 } from "@mui/material";
 
 import axios from "axios";
@@ -316,35 +315,6 @@ const handleSaveEditedStudent = async (student) => {
 
     };
 
-
-    const handleSaveStudent = async (updatedStudent) => {
-    try {
-        console.log("Saving Student:", updatedStudent);
-
-        await axios.put(
-            `http://localhost:3000/api/students/${updatedStudent.student_id}`,
-            updatedStudent
-        );
-
-        alert("Student updated successfully.");
-
-        await loadStudents();
-
-        setOpenEditStudent(false);
-        setSelectedStudent(null);
-
-    } catch (err) {
-        console.error(
-            "Update Student Error:",
-            err
-        );
-
-        alert(
-            err.response?.data?.message ||
-            "Failed to update student."
-        );
-    }
-};
 
     // =========================================================
     // HANDLE PRINT STUDENT

@@ -1,10 +1,12 @@
 const express = require("express");
-const { login, setupStatus, initialSetup, logout, currentUser } = require("../controllers/auth.controller");
+const { login, setupStatus, initialSetup, logout, currentUser, csrfToken } = require("../controllers/auth.controller");
 const { requireAuth } = require("../middleware/auth.middleware");
+const { requireCsrf } = require("../middleware/csrf.middleware");
 const router = express.Router();
-router.post("/login", login);
+router.get("/csrf-token", csrfToken);
+router.post("/login", requireCsrf, login);
 router.get("/setup-status", setupStatus);
-router.post("/initial-setup", initialSetup);
-router.post("/logout", requireAuth, logout);
+router.post("/initial-setup", requireCsrf, initialSetup);
+router.post("/logout", requireAuth, requireCsrf, logout);
 router.get("/me", requireAuth, currentUser);
 module.exports = router;

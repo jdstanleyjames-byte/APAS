@@ -2,7 +2,6 @@ import {
     AppBar,
     Toolbar,
     Typography,
-    Box,
     Avatar,
     Chip, Menu, MenuItem, IconButton
 } from "@mui/material";
