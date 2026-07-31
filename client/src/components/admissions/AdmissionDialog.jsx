@@ -1034,6 +1034,13 @@ setTimeout(async () => {
             }
             fullWidth
             maxWidth="md"
+            scroll="paper"
+            PaperProps={{
+                sx: {
+                    minWidth: { xs: "calc(100% - 24px)", md: 860 },
+                    maxWidth: 960
+                }
+            }}
         >
 
             {/* ================================================= */}
@@ -1049,7 +1056,15 @@ setTimeout(async () => {
             {/* CONTENT */}
             {/* ================================================= */}
 
-            <DialogContent>
+            <DialogContent
+                dividers
+                sx={{
+                    pt: 3,
+                    "& .MuiTextField-root": { minWidth: 0 },
+                    "& .MuiInputBase-input": { overflow: "hidden", textOverflow: "ellipsis" },
+                    "& .MuiGrid-container": { alignItems: "flex-start" }
+                }}
+            >
 
                 {/* Alerts */}
 

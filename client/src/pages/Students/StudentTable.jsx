@@ -8,14 +8,16 @@ function StudentTable({
     rows,
     onView,
     onEdit,
-    onPrint
+    onPrint,
+    onLifecycle
 }) {
 
     const columns =
         getStudentColumns({
             onView,
             onEdit,
-            onPrint
+            onPrint,
+            onLifecycle
         });
 
 

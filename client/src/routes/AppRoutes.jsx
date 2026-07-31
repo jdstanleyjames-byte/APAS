@@ -7,14 +7,18 @@ import Students from "../pages/Students/Students";
 import Admissions from "../pages/Admissions/Admissions";
 import Reports from "../pages/Reports/Reports";
 import Settings from "../pages/Settings/Settings";
+import AccessPage from "../pages/Auth/AccessPage";
+import { PublicOnly, RequireAuth } from "../auth/RouteGuards";
 
 function AppRoutes() {
     return (
         <BrowserRouter>
 
             <Routes>
+                <Route path="/setup" element={<PublicOnly><AccessPage setup /></PublicOnly>} />
+                <Route path="/login" element={<PublicOnly><AccessPage /></PublicOnly>} />
 
-                <Route path="/" element={<Layout />}>
+                <Route path="/" element={<RequireAuth><Layout /></RequireAuth>}>
 
                     <Route index element={<Dashboard />} />
 

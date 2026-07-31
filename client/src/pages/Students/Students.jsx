@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
     Box,
@@ -6,11 +6,12 @@ import {
     Button
 } from "@mui/material";
 
-import AddIcon from "@mui/icons-material/Add";
-
 import axios from "axios";
 
 import StudentTable from "./StudentTable";
+import StudentToolbar from "./StudentToolbar";
+import { printAdmissionForm } from "../../components/students/printAdmissionForm";
+import StudentLifecycleDialog from "../../components/students/StudentLifecycleDialog";
 
 import AdmissionDialog
     from "../../components/admissions/AdmissionDialog";
@@ -31,6 +32,27 @@ function Students() {
     const [students, setStudents] =
         useState([]);
 
+    const [searchQuery, setSearchQuery] =
+        useState("");
+
+    const filteredStudents = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+
+        if (!query) return students;
+
+        return students.filter((student) => [
+            student.admission_number,
+            student.student_name,
+            student.gender,
+            student.academic_year,
+            student.board_name,
+            student.grade_name,
+            student.section_name,
+            student.roll_number,
+            student.student_status,
+        ].some((value) => String(value || "").toLowerCase().includes(query)));
+    }, [searchQuery, students]);
+
 
     // =========================================================
     // ADMISSION DIALOG
@@ -46,6 +68,9 @@ function Students() {
 
     const [selectedStudent, setSelectedStudent] =
         useState(null);
+
+    const [openLifecycle, setOpenLifecycle] =
+        useState(false);
 
 
     // =========================================================
@@ -327,6 +352,12 @@ const handleSaveEditedStudent = async (student) => {
 
     const handlePrintStudent = (student) => {
 
+        printAdmissionForm(student.student_id).catch((error) => {
+            console.error("Print student error:", error);
+            alert(error.message || "Unable to prepare the admission form.");
+        });
+
+        if (window.__APAS_LEGACY_PRINT__) {
         console.log(
             "Print Student:",
             student
@@ -1414,6 +1445,18 @@ const handleSaveEditedStudent = async (student) => {
 
         };
 
+        }
+
+    };
+
+    const handleOpenLifecycle = (student) => {
+        setSelectedStudent(student);
+        setOpenLifecycle(true);
+    };
+
+    const handleCloseLifecycle = () => {
+        setOpenLifecycle(false);
+        setSelectedStudent(null);
     };
 
 
@@ -1446,19 +1489,14 @@ const handleSaveEditedStudent = async (student) => {
                 </Typography>
 
 
-                <Button
-                    variant="contained"
-                    startIcon={
-                        <AddIcon />
-                    }
-                    onClick={() =>
-                        setOpenAdmission(true)
-                    }
-                >
-                    New Admission
-                </Button>
-
             </Box>
+
+            <StudentToolbar
+                query={searchQuery}
+                onQueryChange={setSearchQuery}
+                resultCount={filteredStudents.length}
+                totalCount={students.length}
+            />
 
 
             {/* ================================================= */}
@@ -1468,7 +1506,7 @@ const handleSaveEditedStudent = async (student) => {
             <StudentTable
 
                 rows={
-                    students
+                    filteredStudents
                 }
 
                 onView={
@@ -1481,6 +1519,10 @@ const handleSaveEditedStudent = async (student) => {
 
                 onPrint={
                     handlePrintStudent
+                }
+
+                onLifecycle={
+                    handleOpenLifecycle
                 }
 
             />
@@ -1554,6 +1596,13 @@ const handleSaveEditedStudent = async (student) => {
                     handleSaveEditedStudent
                 }
 
+            />
+
+            <StudentLifecycleDialog
+                open={openLifecycle}
+                student={selectedStudent}
+                onClose={handleCloseLifecycle}
+                onSuccess={loadStudents}
             />
 
         </Box>

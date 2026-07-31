@@ -7,6 +7,12 @@ const gradeRoutes = require("./routes/grade.routes");
 const settingsRoutes = require("./routes/settings.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
 const sectionRoutes = require("./routes/section.routes");
+const studentLifecycleRoutes = require("./routes/studentLifecycle.routes");
+const schoolRoutes = require("./routes/school.routes");
+const auditRoutes = require("./routes/audit.routes");
+const authRoutes = require("./routes/auth.routes");
+const resolveTenant = require("./middleware/tenant.middleware");
+const { requireAuth } = require("./middleware/auth.middleware");
 
 const app = express();
 
@@ -28,6 +34,7 @@ app.use(express.json());
 
 // Parse URL Encoded Forms
 app.use(express.urlencoded({ extended: true }));
+app.use(resolveTenant);
 
 // =============================
 // Routes
@@ -36,13 +43,18 @@ app.use(express.urlencoded({ extended: true }));
 // Routes
 
 app.use("/api", homeRoutes);
+app.use("/api/v1/auth", authRoutes);
+app.use(requireAuth);
 
+app.use("/api/students", studentLifecycleRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/boards", boardRoutes);
 app.use("/api/grades", gradeRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/sections", sectionRoutes);
+app.use("/api/v1/school", schoolRoutes);
+app.use("/api/v1/audit-logs", auditRoutes);
 
 
 // =============================

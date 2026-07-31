@@ -17,7 +17,9 @@ import {
     IconButton,
     Alert,
     CircularProgress,
-    Divider
+    Divider,
+    Tab,
+    Tabs
 } from "@mui/material";
 
 import {
@@ -33,6 +35,12 @@ import {
 
 import EditStudentDialog
     from "../../components/students/EditStudentDialog";
+
+import AcademicYearForm
+    from "../../components/academicYear/AcademicYearForm";
+
+import AcademicYearTable
+    from "../../components/academicYear/AcademicYearTable";
 
     
 // ==========================================
@@ -74,6 +82,15 @@ function Settings() {
 
     const [success, setSuccess] =
         useState("");
+
+    const [settingsTab, setSettingsTab] =
+        useState(0);
+
+    const [editingAcademicYear, setEditingAcademicYear] =
+        useState(null);
+
+    const [academicYearRefreshKey, setAcademicYearRefreshKey] =
+        useState(0);
 
 
     // ==========================================
@@ -426,6 +443,11 @@ useEffect(() => {
 
     };
 
+    const handleAcademicYearSaved = () => {
+        setEditingAcademicYear(null);
+        setAcademicYearRefreshKey((key) => key + 1);
+    };
+
 
     // ==========================================
     // RENDER
@@ -452,6 +474,33 @@ useEffect(() => {
             >
                 Settings
             </Typography>
+
+            <Tabs
+                value={settingsTab}
+                onChange={(_, value) => setSettingsTab(value)}
+                sx={{ mb: 3, borderBottom: 1, borderColor: "divider" }}
+                variant="scrollable"
+                scrollButtons="auto"
+            >
+                <Tab label="Section Management" />
+                <Tab label="Academic Years" />
+            </Tabs>
+
+            {settingsTab === 1 && (
+                <Box>
+                    <AcademicYearForm
+                        editingAcademicYear={editingAcademicYear}
+                        onSaved={handleAcademicYearSaved}
+                        onCancel={() => setEditingAcademicYear(null)}
+                    />
+                    <Box sx={{ mt: 3 }}>
+                        <AcademicYearTable
+                            refreshKey={academicYearRefreshKey}
+                            onEdit={setEditingAcademicYear}
+                        />
+                    </Box>
+                </Box>
+            )}
 
 
             <Typography
@@ -508,7 +557,7 @@ useEffect(() => {
             {/* SECTION MANAGEMENT */}
             {/* ================================== */}
 
-            <Paper
+            {settingsTab === 0 && (<Paper
                 elevation={2}
                 sx={{
                     p: 3
@@ -904,7 +953,7 @@ useEffect(() => {
 
                 )}
 
-            </Paper>
+            </Paper>)}
 
         </Box>
 

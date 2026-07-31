@@ -50,6 +50,10 @@ const getStudents = () => {
             JOIN sections sec
                 ON se.section_id = sec.section_id
 
+            WHERE
+                se.is_current = 1
+                AND s.is_archived = 0
+
             ORDER BY s.student_id DESC
         `;
 
@@ -184,6 +188,7 @@ const getStudentById = (studentId) => {
 
                 ON s.student_id =
                    se.student_id
+                AND se.is_current = 1
 
 
             -- ==========================================
@@ -307,6 +312,9 @@ const searchStudents = (keyword) => {
 
             WHERE
 
+                se.is_current = 1
+                AND s.is_archived = 0
+                AND (
                 s.admission_number LIKE ?
 
                 OR s.first_name LIKE ?
@@ -316,6 +324,7 @@ const searchStudents = (keyword) => {
                 OR s.father_name LIKE ?
 
                 OR s.parent_phone LIKE ?
+                )
 
             ORDER BY s.first_name
 
@@ -492,6 +501,8 @@ const createStudent = (
 
                 INSERT INTO students (
 
+                    school_id,
+
                     admission_number,
 
                     first_name,
@@ -533,6 +544,7 @@ const createStudent = (
                     ?,
                     ?,
                     ?,
+                    ?,
                     ?
                 )
 
@@ -540,6 +552,8 @@ const createStudent = (
 
 
             const studentValues = [
+
+                studentData.school_id,
 
                 studentData.admission_number,
 
@@ -619,6 +633,8 @@ const createStudent = (
 
                         INSERT INTO student_parents (
 
+                            school_id,
+
                             student_id,
 
                             father_name,
@@ -657,6 +673,7 @@ const createStudent = (
                             ?,
                             ?,
                             ?,
+                            ?,
                             ?
                         )
 
@@ -664,6 +681,8 @@ const createStudent = (
 
 
                     const parentValues = [
+
+                        studentData.school_id,
 
                         studentId,
 
@@ -752,6 +771,8 @@ const createStudent = (
 
                                 INSERT INTO student_enrollments (
 
+                                    school_id,
+
                                     student_id,
 
                                     academic_year_id,
@@ -775,6 +796,7 @@ const createStudent = (
                                     ?,
                                     ?,
                                     ?,
+                                    ?,
                                     ?
                                 )
 
@@ -782,6 +804,8 @@ const createStudent = (
 
 
                             const enrollmentValues = [
+
+                                studentData.school_id,
 
                                 studentId,
 

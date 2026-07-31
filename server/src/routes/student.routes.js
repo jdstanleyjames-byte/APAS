@@ -7,6 +7,11 @@ const studentController = require("../controllers/student.controller");
 
 router.get("/", studentController.getStudents);
 
+router.get(
+    "/search",
+    studentController.searchStudents
+);
+
 router.post("/", studentController.createStudent);
 
 router.get(
@@ -17,11 +22,6 @@ router.get(
 router.get(
     "/check-eligibility",
     studentController.checkEligibility
-);
-
-router.get(
-    "/search",
-    studentController.searchStudents
 );
 
 router.get("/:id", studentController.getStudentById);

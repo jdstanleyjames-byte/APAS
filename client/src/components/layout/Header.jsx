@@ -4,12 +4,19 @@ import {
     Typography,
     Box,
     Avatar,
-    Chip
+    Chip, Menu, MenuItem, IconButton
 } from "@mui/material";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
 
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 
 function Header() {
+    const [anchorEl, setAnchorEl] = useState(null);
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+    const handleLogout = async () => { setAnchorEl(null); await logout(); navigate("/login", { replace:true }); };
 
     return (
 
@@ -51,12 +58,14 @@ function Header() {
                         mr: 2
                     }}
                 >
-                    Stan
+                    {user?.full_name || "User"}
                 </Typography>
 
-                <Avatar sx={{ bgcolor: "#0D47A1" }}>
-                    S
-                </Avatar>
+                <IconButton color="inherit" onClick={(event) => setAnchorEl(event.currentTarget)}><Avatar sx={{ bgcolor: "#0D47A1" }}>{(user?.full_name || "U").charAt(0).toUpperCase()}</Avatar></IconButton>
+                <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
+                    <MenuItem disabled>{user?.roles?.join(", ") || "Signed in"}</MenuItem>
+                    <MenuItem onClick={handleLogout}>Logout</MenuItem>
+                </Menu>
 
             </Toolbar>
 

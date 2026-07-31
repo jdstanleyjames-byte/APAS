@@ -7,7 +7,8 @@ import {
 export const getStudentColumns = ({
     onView,
     onEdit,
-    onPrint
+    onPrint,
+    onLifecycle
 }) => [
 
     // =========================================================
@@ -135,6 +136,17 @@ export const getStudentColumns = ({
                     }
                 >
                     Print
+                </Button>
+
+                <Button
+                    size="small"
+                    variant="outlined"
+                    color="secondary"
+                    onClick={() =>
+                        onLifecycle(params.row)
+                    }
+                >
+                    History
                 </Button>
 
             </Stack>

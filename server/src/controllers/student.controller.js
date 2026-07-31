@@ -9,6 +9,7 @@ const {
 const {
     getRecommendedClass
 } = require("../utils/cbseEligibility");
+const auditService = require("../services/audit.service");
 
 // ==============================
 // Get All Students
@@ -187,6 +188,8 @@ const createStudent = async (req, res) => {
 
     try {
 
+        req.body.school_id = req.tenant.school_id;
+
         const errors = validateStudent(req.body);
 
         if (errors.length > 0) {
@@ -220,6 +223,20 @@ const createStudent = async (req, res) => {
 
         const student =
             await studentService.createStudent(req.body);
+
+        await auditService.writeAuditLog({
+            schoolId: req.tenant.school_id,
+            action: "student.admitted",
+            entityType: "student",
+            entityId: String(student.student_id),
+            afterData: {
+                admission_number: student.admission_number,
+                academic_year_id: req.body.academic_year_id,
+                grade_id: req.body.grade_id,
+                section_id: req.body.section_id
+            },
+            ipAddress: req.ip
+        });
 
         return sendResponse(
             res,
