@@ -1,484 +1,54 @@
 const db = require("../config/database");
 
-
-// ==========================================
-// Format MySQL Date
-// ==========================================
-
-const formatDate = (date) => {
-
-    if (!date) {
-        return null;
-    }
-
-    // MySQL DATE may be returned as a string
-    if (typeof date === "string") {
-        return date.substring(0, 10);
-    }
-
-    // Fallback for Date objects
-    return date
-        .toISOString()
-        .substring(0, 10);
-
+const format = (row) => row && ({ ...row, start_date: String(row.start_date).slice(0, 10), end_date: String(row.end_date).slice(0, 10), is_active: row.status === "ACTIVE" });
+const getById = async (schoolId, id, connection = db.promise()) => {
+    const [rows] = await connection.query("SELECT academic_year_id,school_id,academic_year,start_date,end_date,status,description FROM academic_years WHERE school_id=? AND academic_year_id=?", [schoolId, id]);
+    return format(rows[0]);
 };
-
-
-// ==========================================
-// Format Academic Year Object
-// ==========================================
-
-const formatAcademicYear = (year) => {
-
-    if (!year) {
-        return null;
-    }
-
-    return {
-
-        ...year,
-
-        start_date:
-            formatDate(
-                year.start_date
-            ),
-
-        end_date:
-            formatDate(
-                year.end_date
-            )
-
-    };
-
+const list = async (schoolId, { status, page = 1, pageSize = 25, sortBy = "start_date", sortDirection = "DESC" } = {}) => {
+    const allowedSorts = ["academic_year", "start_date", "end_date", "status"];
+    const sort = allowedSorts.includes(sortBy) ? sortBy : "start_date";
+    const direction = String(sortDirection).toUpperCase() === "ASC" ? "ASC" : "DESC";
+    const size = Math.min(Math.max(Number(pageSize) || 25, 1), 100); const current = Math.max(Number(page) || 1, 1);
+    const values = [schoolId]; let where = "school_id=?";
+    if (status) { where += " AND status=?"; values.push(status); }
+    const [rows] = await db.promise().query(`SELECT academic_year_id,academic_year,start_date,end_date,status,description FROM academic_years WHERE ${where} ORDER BY ${sort} ${direction} LIMIT ? OFFSET ?`, [...values, size, (current - 1) * size]);
+    const [[count]] = await db.promise().query(`SELECT COUNT(*) AS total FROM academic_years WHERE ${where}`, values);
+    return { rows: rows.map(format), total: count.total, page: current, pageSize: size };
 };
-
-
-// ==========================================
-// Get All Academic Years
-// ==========================================
-
-const getAllAcademicYears = () => {
-
-    return new Promise((resolve, reject) => {
-
-        const sql = `
-            SELECT
-                academic_year_id,
-                academic_year,
-                start_date,
-                end_date,
-                is_active
-            FROM academic_years
-            ORDER BY start_date DESC
-        `;
-
-        db.query(
-            sql,
-            (err, results) => {
-
-                if (err) {
-                    return reject(err);
-                }
-
-                resolve(
-                    results.map(
-                        formatAcademicYear
-                    )
-                );
-
-            }
-        );
-
-    });
-
+const overlaps = async (schoolId, startDate, endDate, excludeId = null, connection = db.promise()) => {
+    const sql = `SELECT academic_year_id FROM academic_years WHERE school_id=? AND NOT (end_date < ? OR start_date > ?) ${excludeId ? "AND academic_year_id <> ?" : ""} LIMIT 1`;
+    const [rows] = await connection.query(sql, excludeId ? [schoolId, startDate, endDate, excludeId] : [schoolId, startDate, endDate]);
+    return Boolean(rows.length);
 };
-
-
-// ==========================================
-// Get Active Academic Year
-// ==========================================
-
-const getActiveAcademicYear = () => {
-
-    return new Promise((resolve, reject) => {
-
-        const sql = `
-            SELECT
-                academic_year_id,
-                academic_year,
-                start_date,
-                end_date,
-                is_active
-            FROM academic_years
-            WHERE is_active = 1
-            LIMIT 1
-        `;
-
-        db.query(
-            sql,
-            (err, results) => {
-
-                if (err) {
-                    return reject(err);
-                }
-
-                resolve(
-
-                    results.length > 0
-
-                        ? formatAcademicYear(
-                            results[0]
-                        )
-
-                        : null
-
-                );
-
-            }
-        );
-
-    });
-
+const create = async (schoolId, value) => {
+    const [result] = await db.promise().query("INSERT INTO academic_years (school_id,academic_year,start_date,end_date,status,description,is_active) VALUES (?,?,?,?, 'DRAFT', ?, FALSE)", [schoolId, value.academic_year, value.start_date, value.end_date, value.description]);
+    return getById(schoolId, result.insertId);
 };
-
-
-// ==========================================
-// Get Academic Year By ID
-// ==========================================
-
-const getAcademicYearById = (
-    academicYearId
-) => {
-
-    return new Promise((resolve, reject) => {
-
-        const sql = `
-            SELECT
-                academic_year_id,
-                academic_year,
-                start_date,
-                end_date,
-                is_active
-            FROM academic_years
-            WHERE academic_year_id = ?
-        `;
-
-        db.query(
-            sql,
-            [academicYearId],
-            (err, results) => {
-
-                if (err) {
-                    return reject(err);
-                }
-
-                resolve(
-
-                    results.length > 0
-
-                        ? formatAcademicYear(
-                            results[0]
-                        )
-
-                        : null
-
-                );
-
-            }
-        );
-
-    });
-
+const updateDraft = async (schoolId, id, value) => {
+    await db.promise().query("UPDATE academic_years SET academic_year=?,start_date=?,end_date=?,description=? WHERE school_id=? AND academic_year_id=? AND status='DRAFT'", [value.academic_year, value.start_date, value.end_date, value.description, schoolId, id]);
+    return getById(schoolId, id);
 };
-
-
-// ==========================================
-// Create Academic Year
-// ==========================================
-
-const createAcademicYear = (
-    academicYear,
-    startDate,
-    endDate,
-    isActive = 0
-) => {
-
-    return new Promise((resolve, reject) => {
-
-        const sql = `
-            INSERT INTO academic_years (
-                academic_year,
-                start_date,
-                end_date,
-                is_active
-            )
-            VALUES (?, ?, ?, ?)
-        `;
-
-        db.query(
-            sql,
-            [
-                academicYear,
-                startDate,
-                endDate,
-                isActive
-            ],
-            (err, result) => {
-
-                if (err) {
-                    return reject(err);
-                }
-
-                resolve({
-
-                    academic_year_id:
-                        result.insertId,
-
-                    academic_year:
-                        academicYear,
-
-                    start_date:
-                        startDate,
-
-                    end_date:
-                        endDate,
-
-                    is_active:
-                        isActive
-
-                });
-
-            }
-        );
-
-    });
-
+const transition = async (schoolId, id, action) => {
+    const connection = db.promise(); await connection.beginTransaction();
+    try {
+        const target = await getById(schoolId, id, connection);
+        if (!target) { await connection.rollback(); return { error: "NOT_FOUND" }; }
+        if (action === "activate") {
+            if (target.status !== "DRAFT") { await connection.rollback(); return { error: "INVALID_STATUS" }; }
+            const [activeRows] = await connection.query("SELECT academic_year_id,school_id,academic_year,start_date,end_date,status,description FROM academic_years WHERE school_id=? AND status='ACTIVE' FOR UPDATE", [schoolId]);
+            const previous = format(activeRows[0]);
+            if (previous) await connection.query("UPDATE academic_years SET status='CLOSED',is_active=FALSE WHERE academic_year_id=?", [previous.academic_year_id]);
+            await connection.query("UPDATE academic_years SET status='ACTIVE',is_active=TRUE WHERE academic_year_id=?", [id]);
+            const result = await getById(schoolId, id, connection);
+            const closed = previous && await getById(schoolId, previous.academic_year_id, connection);
+            await connection.commit(); return { result, previous, closed };
+        }
+        const expected = action === "close" ? "ACTIVE" : "DRAFT,CLOSED";
+        if (!expected.split(",").includes(target.status)) { await connection.rollback(); return { error: "INVALID_STATUS" }; }
+        const newStatus = action === "close" ? "CLOSED" : "ARCHIVED";
+        await connection.query("UPDATE academic_years SET status=?,is_active=FALSE WHERE academic_year_id=?", [newStatus, id]);
+        const result = await getById(schoolId, id, connection); await connection.commit(); return { result, previous: target };
+    } catch (error) { await connection.rollback(); throw error; }
 };
-
-
-// ==========================================
-// Check Duplicate Academic Year
-// ==========================================
-
-const checkAcademicYearExists = (
-    academicYear
-) => {
-
-    return new Promise((resolve, reject) => {
-
-        const sql = `
-            SELECT
-                academic_year_id
-            FROM academic_years
-            WHERE academic_year = ?
-            LIMIT 1
-        `;
-
-        db.query(
-            sql,
-            [academicYear],
-            (err, results) => {
-
-                if (err) {
-                    return reject(err);
-                }
-
-                resolve(
-                    results.length > 0
-                );
-
-            }
-        );
-
-    });
-
-};
-
-
-// ==========================================
-// Update Academic Year
-// ==========================================
-
-const updateAcademicYear = (
-    academicYearId,
-    academicYear,
-    startDate,
-    endDate,
-    isActive
-) => {
-
-    return new Promise((resolve, reject) => {
-
-        const sql = `
-            UPDATE academic_years
-
-            SET
-                academic_year = ?,
-                start_date = ?,
-                end_date = ?,
-                is_active = ?
-
-            WHERE academic_year_id = ?
-        `;
-
-        db.query(
-            sql,
-            [
-                academicYear,
-                startDate,
-                endDate,
-                isActive,
-                academicYearId
-            ],
-            (err, result) => {
-
-                if (err) {
-                    return reject(err);
-                }
-
-                resolve(
-                    result.affectedRows > 0
-                );
-
-            }
-        );
-
-    });
-
-};
-
-
-// ==========================================
-// Set Active Academic Year
-// ==========================================
-
-const setActiveAcademicYear = (
-    academicYearId
-) => {
-
-    return new Promise((resolve, reject) => {
-
-        db.beginTransaction(
-            (err) => {
-
-                if (err) {
-                    return reject(err);
-                }
-
-
-                // ==========================================
-                // Deactivate All Academic Years
-                // ==========================================
-
-                const deactivateSql = `
-                    UPDATE academic_years
-                    SET is_active = 0
-                `;
-
-
-                db.query(
-                    deactivateSql,
-                    (err) => {
-
-                        if (err) {
-
-                            return db.rollback(
-                                () => reject(err)
-                            );
-
-                        }
-
-
-                        // ==========================================
-                        // Activate Selected Academic Year
-                        // ==========================================
-
-                        const activateSql = `
-                            UPDATE academic_years
-
-                            SET is_active = 1
-
-                            WHERE academic_year_id = ?
-                        `;
-
-
-                        db.query(
-                            activateSql,
-                            [academicYearId],
-                            (err, result) => {
-
-                                if (err) {
-
-                                    return db.rollback(
-                                        () => reject(err)
-                                    );
-
-                                }
-
-
-                                if (
-                                    result.affectedRows === 0
-                                ) {
-
-                                    return db.rollback(
-                                        () => resolve(false)
-                                    );
-
-                                }
-
-
-                                // ==========================================
-                                // Commit Transaction
-                                // ==========================================
-
-                                db.commit(
-                                    (err) => {
-
-                                        if (err) {
-
-                                            return db.rollback(
-                                                () => reject(err)
-                                            );
-
-                                        }
-
-                                        resolve(true);
-
-                                    }
-                                );
-
-                            }
-                        );
-
-                    }
-                );
-
-            }
-        );
-
-    });
-
-};
-
-
-// ==========================================
-// Export
-// ==========================================
-
-module.exports = {
-
-    getAllAcademicYears,
-
-    getActiveAcademicYear,
-
-    getAcademicYearById,
-
-    createAcademicYear,
-
-    checkAcademicYearExists,
-
-    updateAcademicYear,
-
-    setActiveAcademicYear
-
-};
+module.exports = { getById, list, overlaps, create, updateDraft, transition };

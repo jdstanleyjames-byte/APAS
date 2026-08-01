@@ -45,6 +45,7 @@ if (!enabled || !/^apas_test(?:_|$)/.test(testDatabase)) {
         await connection.query("DELETE FROM users");
         await connection.query("DELETE FROM role_permissions");
         await connection.query("DELETE FROM roles");
+        await connection.query("DELETE ay FROM academic_years ay JOIN schools s ON s.school_id=ay.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
         await connection.query("DELETE FROM schools WHERE school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
         const [a] = await connection.query("INSERT INTO schools (school_code,school_name,timezone) VALUES ('AUTH-TEST-A','Authentication Test A','UTC')");
         const [b] = await connection.query("INSERT INTO schools (school_code,school_name,timezone) VALUES ('AUTH-TEST-B','Authentication Test B','UTC')");
@@ -126,5 +127,28 @@ if (!enabled || !/^apas_test(?:_|$)/.test(testDatabase)) {
         process.env.APAS_DEFAULT_SCHOOL_CODE = "AUTH-TEST-B";
         response = await request("/api/v1/school/profile", { headers: { Cookie: crossTenantCookie } }); assert.equal(response.status, 401);
         process.env.APAS_DEFAULT_SCHOOL_CODE = "AUTH-TEST-A";
+    });
+
+    test("academic-year lifecycle is tenant-scoped, audited, and reflected in School Profile", async () => {
+        await createCsrf();
+        let response = await request("/api/v1/auth/login", { method:"POST", headers:csrfHeaders(), body:JSON.stringify({email:"stan@example.test",password:"a-secure-password"}) });
+        assert.equal(response.status, 200);
+        const cookies=responseCookies(response); cookie=`${cookieValue(cookies,"apas_session")}; ${cookieValue(cookies,"apas_csrf")}`; csrf=decodeURIComponent(cookieValue(cookies,"apas_csrf").split("=")[1]);
+        const create=(body)=>request("/api/academic-years",{method:"POST",headers:csrfHeaders(),body:JSON.stringify(body)});
+        response=await create({academic_year:"2030-2031",start_date:"2030-06-01",end_date:"2031-05-31",description:"First"}); assert.equal(response.status,201); const first=(await response.json()).data;
+        response=await create({academic_year:"Bad",start_date:"2031-01-01",end_date:"2030-01-01"}); assert.equal(response.status,400);
+        response=await create({academic_year:"Overlap",start_date:"2031-01-01",end_date:"2032-01-01"}); assert.equal(response.status,409);
+        response=await request(`/api/academic-years/${first.academic_year_id}/activate`,{method:"POST",headers:csrfHeaders()}); assert.equal(response.status,200);
+        response=await request("/api/v1/school/profile",{headers:{Cookie:cookie}}); assert.equal((await response.json()).data.active_academic_year,"2030-2031");
+        response=await create({academic_year:"2031-2032",start_date:"2031-06-01",end_date:"2032-05-31"}); const second=(await response.json()).data;
+        response=await request(`/api/academic-years/${second.academic_year_id}/activate`,{method:"POST",headers:csrfHeaders()}); assert.equal(response.status,200);
+        response=await request(`/api/academic-years/${first.academic_year_id}`,{headers:{Cookie:cookie}}); assert.equal((await response.json()).data.status,"CLOSED");
+        response=await request(`/api/academic-years/${first.academic_year_id}`,{method:"PUT",headers:csrfHeaders(),body:JSON.stringify({academic_year:"No",start_date:"2030-06-01",end_date:"2031-05-31"})}); assert.equal(response.status,409);
+        response=await request(`/api/academic-years/${second.academic_year_id}/close`,{method:"POST",headers:csrfHeaders()}); assert.equal(response.status,200);
+        response=await request(`/api/academic-years/${second.academic_year_id}/archive`,{method:"POST",headers:csrfHeaders()}); assert.equal(response.status,200);
+        response=await request(`/api/academic-years/${second.academic_year_id}`,{method:"PUT",headers:csrfHeaders(),body:JSON.stringify({academic_year:"No",start_date:"2031-06-01",end_date:"2032-05-31"})}); assert.equal(response.status,409);
+        const [[auditCount]]=await db.promise().query("SELECT COUNT(*) AS total FROM audit_logs WHERE school_id=? AND entity_type='academic_year'",[schoolA]); assert.ok(auditCount.total>=5);
+        response=await request("/api/academic-years",{headers:{Cookie:""}}); assert.equal(response.status,401);
+        process.env.APAS_DEFAULT_SCHOOL_CODE="AUTH-TEST-B"; response=await request("/api/academic-years",{headers:{Cookie:cookie}}); assert.equal(response.status,401); process.env.APAS_DEFAULT_SCHOOL_CODE="AUTH-TEST-A";
     });
 }

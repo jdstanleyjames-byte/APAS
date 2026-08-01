@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import axios from "axios";
+import { clearCsrfToken } from "../api/csrf";
 
 const AuthContext = createContext(null);
 const API_URL = "http://localhost:3000/api/v1/auth";
@@ -37,7 +38,7 @@ export function AuthProvider({ children }) {
         return () => window.removeEventListener("apas:session-expired", onExpired);
     }, []);
     const logout = async () => {
-        try { await axios.post(`${API_URL}/logout`); } finally { clearSession("You have been signed out."); }
+        try { await axios.post(`${API_URL}/logout`); } finally { clearCsrfToken(); clearSession("You have been signed out."); }
     };
     const value = { user, loading, refresh, logout, setUser };
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

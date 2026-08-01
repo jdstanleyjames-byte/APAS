@@ -32,11 +32,7 @@ import {
     updateSectionStatus
 } from "../../services/sections.service";
 
-import AcademicYearForm
-    from "../../components/academicYear/AcademicYearForm";
-
-import AcademicYearTable
-    from "../../components/academicYear/AcademicYearTable";
+import AcademicYearManager from "../../components/academicYear/AcademicYearManager";
 
 import SchoolProfileForm from "../../components/settings/SchoolProfileForm";
 
@@ -82,12 +78,6 @@ function Settings() {
         useState("");
 
     const [settingsTab, setSettingsTab] =
-        useState(0);
-
-    const [editingAcademicYear, setEditingAcademicYear] =
-        useState(null);
-
-    const [academicYearRefreshKey, setAcademicYearRefreshKey] =
         useState(0);
 
 
@@ -441,11 +431,6 @@ useEffect(() => {
 
     };
 
-    const handleAcademicYearSaved = () => {
-        setEditingAcademicYear(null);
-        setAcademicYearRefreshKey((key) => key + 1);
-    };
-
 
     // ==========================================
     // RENDER
@@ -487,21 +472,7 @@ useEffect(() => {
 
             {settingsTab === 0 && <SchoolProfileForm />}
 
-            {settingsTab === 2 && (
-                <Box>
-                    <AcademicYearForm
-                        editingAcademicYear={editingAcademicYear}
-                        onSaved={handleAcademicYearSaved}
-                        onCancel={() => setEditingAcademicYear(null)}
-                    />
-                    <Box sx={{ mt: 3 }}>
-                        <AcademicYearTable
-                            refreshKey={academicYearRefreshKey}
-                            onEdit={setEditingAcademicYear}
-                        />
-                    </Box>
-                </Box>
-            )}
+            {settingsTab === 2 && <AcademicYearManager />}
 
 
             <Typography

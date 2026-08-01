@@ -9,17 +9,18 @@ import theme from "./styles/theme";
 
 import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
+import { clearCsrfToken, ensureCsrfToken, getCsrfToken } from "./api/csrf";
 
-const csrfToken = () => document.cookie.split("; ").find((cookie) => cookie.startsWith("apas_csrf="))?.split("=")[1];
 axios.defaults.withCredentials = true;
-axios.interceptors.request.use((config) => {
+axios.interceptors.request.use(async (config) => {
     if (!["get", "head", "options"].includes((config.method || "get").toLowerCase())) {
-        const token = csrfToken();
-        if (token) config.headers["X-CSRF-Token"] = decodeURIComponent(token);
+        const token = getCsrfToken() || await ensureCsrfToken();
+        config.headers["X-CSRF-Token"] = token;
     }
     return config;
 });
 axios.interceptors.response.use((response) => response, (error) => {
+    if (error.response?.status === 403 && /security token/i.test(error.response?.data?.message || "")) clearCsrfToken();
     if (error.response?.status === 401 && !error.config?.url?.includes("/auth/login")) window.dispatchEvent(new Event("apas:session-expired"));
     return Promise.reject(error);
 });

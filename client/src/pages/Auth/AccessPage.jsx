@@ -3,6 +3,7 @@ import axios from "axios";
 import { Alert, Box, Button, CircularProgress, Paper, TextField, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
+import { ensureCsrfToken } from "../../api/csrf";
 
 function AccessPage({ setup = false }) {
     const navigate = useNavigate();
@@ -15,7 +16,7 @@ function AccessPage({ setup = false }) {
     useEffect(() => {
         const initialise = async () => {
             try {
-                await axios.get("http://localhost:3000/api/v1/auth/csrf-token");
+                await ensureCsrfToken();
                 if (setup) {
                     const response = await axios.get("http://localhost:3000/api/v1/auth/setup-status");
                     if (!response.data.data.setup_required) navigate("/login", { replace: true });

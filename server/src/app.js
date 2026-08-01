@@ -11,6 +11,7 @@ const studentLifecycleRoutes = require("./routes/studentLifecycle.routes");
 const schoolRoutes = require("./routes/school.routes");
 const auditRoutes = require("./routes/audit.routes");
 const authRoutes = require("./routes/auth.routes");
+const academicYearRoutes = require("./routes/academicYear.routes");
 const resolveTenant = require("./middleware/tenant.middleware");
 const { requireAuth } = require("./middleware/auth.middleware");
 const { requireCsrf } = require("./middleware/csrf.middleware");
@@ -54,6 +55,7 @@ app.use("/api/grades", gradeRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/sections", sectionRoutes);
+app.use("/api/academic-years", academicYearRoutes);
 app.use("/api/v1/school", schoolRoutes);
 app.use("/api/v1/audit-logs", auditRoutes);
 
