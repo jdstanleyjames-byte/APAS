@@ -18,6 +18,7 @@ import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import SettingsIcon from "@mui/icons-material/Settings";
 import PeopleIcon from "@mui/icons-material/People";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 
 const drawerWidth = 250;
 
@@ -26,6 +27,11 @@ const menuItems = [
         text: "Administration",
         icon: <PeopleIcon />,
         path: "/administration/staff"
+    },
+    {
+        text: "Teaching Assignments",
+        icon: <MenuBookIcon />,
+        path: "/academics/teaching-assignments"
     },
     {
         text: "Dashboard",

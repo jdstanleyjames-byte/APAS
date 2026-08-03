@@ -9,6 +9,7 @@ import Reports from "../pages/Reports/Reports";
 import Settings from "../pages/Settings/Settings";
 import AccessPage from "../pages/Auth/AccessPage";
 import Staff from "../pages/Administration/Staff";
+import TeachingAssignments from "../pages/Academics/TeachingAssignments";
 import { PublicOnly, RequireAuth } from "../auth/RouteGuards";
 
 function AppRoutes() {
@@ -31,6 +32,7 @@ function AppRoutes() {
 
                     <Route path="settings" element={<Settings />} />
                     <Route path="administration/staff" element={<Staff />} />
+                    <Route path="academics/teaching-assignments" element={<TeachingAssignments />} />
 
                 </Route>
 
