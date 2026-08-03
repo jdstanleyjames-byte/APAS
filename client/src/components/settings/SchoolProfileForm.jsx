@@ -3,6 +3,7 @@ import {
     Alert, Box, Button, CircularProgress, Divider, Grid, Paper, TextField, Typography
 } from "@mui/material";
 import { getSchoolProfile, updateSchoolProfile } from "../../services/school.service";
+import { useSchool } from "../../school/SchoolContext";
 
 const initialProfile = {
     school_name: "", legal_name: "", education_board: "", email: "", website: "", phone: "",
@@ -11,6 +12,7 @@ const initialProfile = {
 };
 
 const SchoolProfileForm = () => {
+    const { refreshSchool } = useSchool();
     const [profile, setProfile] = useState(initialProfile);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -48,6 +50,7 @@ const SchoolProfileForm = () => {
             setSaving(true);
             const response = await updateSchoolProfile(profile);
             setProfile({ ...initialProfile, ...(response.data || {}) });
+            await refreshSchool();
             setSuccess("School profile saved successfully.");
         } catch (err) {
             const fieldErrors = err?.response?.data?.data?.errors;

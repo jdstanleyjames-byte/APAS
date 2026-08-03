@@ -8,6 +8,7 @@ import Admissions from "../pages/Admissions/Admissions";
 import Reports from "../pages/Reports/Reports";
 import Settings from "../pages/Settings/Settings";
 import AccessPage from "../pages/Auth/AccessPage";
+import Staff from "../pages/Administration/Staff";
 import { PublicOnly, RequireAuth } from "../auth/RouteGuards";
 
 function AppRoutes() {
@@ -29,6 +30,7 @@ function AppRoutes() {
                     <Route path="reports" element={<Reports />} />
 
                     <Route path="settings" element={<Settings />} />
+                    <Route path="administration/staff" element={<Staff />} />
 
                 </Route>
 

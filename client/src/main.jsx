@@ -9,6 +9,7 @@ import theme from "./styles/theme";
 
 import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
+import { SchoolProvider } from "./school/SchoolContext";
 import { clearCsrfToken, ensureCsrfToken, getCsrfToken } from "./api/csrf";
 
 axios.defaults.withCredentials = true;
@@ -33,7 +34,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
 
             <CssBaseline />
 
-            <AuthProvider><App /></AuthProvider>
+            <AuthProvider><SchoolProvider><App /></SchoolProvider></AuthProvider>
 
         </ThemeProvider>
 

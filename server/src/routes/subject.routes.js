@@ -1,0 +1,10 @@
+const router = require('express').Router();
+const controller = require('../controllers/subject.controller');
+const { requireAuth, requirePermission } = require('../middleware/auth.middleware');
+router.use(requireAuth);
+router.get('/', requirePermission('subject.read'), controller.list);
+router.post('/', requirePermission('subject.manage'), controller.save);
+router.put('/:id', requirePermission('subject.manage'), controller.save);
+router.post('/:id/archive', requirePermission('subject.manage'), controller.archive);
+router.post('/:id/restore', requirePermission('subject.manage'), controller.restore);
+module.exports = router;

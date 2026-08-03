@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { Alert, Box, Button, Chip, Grid, MenuItem, Paper, TextField, Typography } from "@mui/material";
+import { suggestClassCode } from "./classCode";
 
 const api = "http://localhost:3000/api";
-const classCode = (name) => { const value=name.trim(); if (/^kindergarten$/i.test(value)) return "KG"; const grade=value.match(/(?:grade|class)\s*(\d+)/i); return grade ? `G${grade[1]}` : value.split(/\s+/).map(word=>word[0]).join("").toUpperCase().slice(0,6); };
 const classInitial = { class_name:"", class_code:"", display_order:"0", description:"" };
 const sectionInitial = { section_name:"", section_code:"", class_id:"", academic_year_id:"", capacity:"", class_teacher_placeholder:"" };
 
@@ -12,7 +12,7 @@ export default function ClassSectionManager({ type }) {
  const [rows,setRows]=useState([]),[classes,setClasses]=useState([]),[years,setYears]=useState([]),[filter,setFilter]=useState(""),[form,setForm]=useState(initial),[editing,setEditing]=useState(null),[error,setError]=useState(""),[success,setSuccess]=useState("");
  const load=useCallback(async()=>{try{const response=await axios.get(`${api}/structure/${section?"sections":"classes"}`,{params:section&&filter?{academic_year_id:filter}:undefined});setRows(response.data.data||[]);if(section){const [classResponse,yearResponse]=await Promise.all([axios.get(`${api}/structure/classes`,{params:{status:"ACTIVE"}}),axios.get(`${api}/academic-years`)]);setClasses(classResponse.data.data||[]);const list=yearResponse.data.data.rows||[];setYears(list);setForm(current=>current.academic_year_id?current:{...current,academic_year_id:String(list.find(year=>year.status==="ACTIVE")?.academic_year_id||"")});}else setForm(current=>current.class_name?current:{...current,display_order:String((response.data.data||[]).reduce((max,row)=>Math.max(max,Number(row.display_order)||0),0)+1)});}catch(e){setError(e.response?.data?.message||"Unable to load records.");}},[section,filter]);
  useEffect(()=>{void load();},[load]);
- const updateClassName=value=>setForm(current=>({...current,class_name:value,class_code:current.class_code===classCode(current.class_name)||!current.class_code?classCode(value):current.class_code}));
+ const updateClassName=value=>setForm(current=>({...current,class_name:value,class_code:current.class_code===suggestClassCode(current.class_name)||!current.class_code?suggestClassCode(value):current.class_code}));
  const save=async event=>{event.preventDefault();setError("");try{const url=`${api}/structure/${section?"sections":"classes"}${editing?`/${section?editing.section_id:editing.class_id}`:""}`;const response=editing?await axios.put(url,form):await axios.post(url,form);setSuccess(response.data.message);setForm(initial);setEditing(null);await load();}catch(e){setError(e.response?.data?.message||"Please review the required fields and try again.");}};
  const changeStatus=async(row,action)=>{try{await axios.post(`${api}/structure/${section?"sections":"classes"}/${section?row.section_id:row.class_id}/${action}`);setSuccess("Status updated.");await load();}catch(e){setError(e.response?.data?.message||"Unable to update status.");}};
  const edit=row=>{setEditing(row);setForm(section?{section_name:row.section_name,section_code:row.section_code,class_id:String(row.class_id),academic_year_id:String(row.academic_year_id),capacity:row.capacity||"",class_teacher_placeholder:row.class_teacher_placeholder||""}:{class_name:row.class_name,class_code:row.class_code,display_order:String(row.display_order),description:row.description||""});};

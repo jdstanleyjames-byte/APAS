@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import {
     Box,
@@ -17,8 +18,6 @@ import {
     Alert,
     CircularProgress,
     Divider,
-    Tab,
-    Tabs
 } from "@mui/material";
 
 import {
@@ -35,6 +34,10 @@ import {
 import AcademicYearManager from "../../components/academicYear/AcademicYearManager";
 
 import SchoolProfileForm from "../../components/settings/SchoolProfileForm";
+import ClassSectionManager from "../../components/settings/ClassSectionManager";
+import SubjectManager from "../../components/settings/SubjectManager";
+import DepartmentManager from "../../components/settings/DepartmentManager";
+import TimetablePeriodManager from "../../components/settings/TimetablePeriodManager";
 
     
 // ==========================================
@@ -77,8 +80,9 @@ function Settings() {
     const [success, setSuccess] =
         useState("");
 
-    const [settingsTab, setSettingsTab] =
-        useState(0);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const settingsTab = Number(searchParams.get("area") || 0);
+    const setSettingsTab = (value) => setSearchParams(value ? { area: String(value) } : {});
 
 
     // ==========================================
@@ -458,21 +462,20 @@ useEffect(() => {
                 Settings
             </Typography>
 
-            <Tabs
-                value={settingsTab}
-                onChange={(_, value) => setSettingsTab(value)}
-                sx={{ mb: 3, borderBottom: 1, borderColor: "divider" }}
-                variant="scrollable"
-                scrollButtons="auto"
-            >
-                <Tab label="School Profile" />
-                <Tab label="Section Management" />
-                <Tab label="Academic Years" />
-            </Tabs>
+            <Typography color="text.secondary" sx={{ mb: 2 }}>Choose an area to manage school configuration.</Typography>
+
+            <TextField select fullWidth label="Setting Area" value={settingsTab} onChange={(event) => setSettingsTab(Number(event.target.value))} sx={{ mb: 3, maxWidth: 420 }}>
+                <MenuItem value={0}>School Profile</MenuItem><MenuItem value={3}>Academic Years</MenuItem><MenuItem value={1}>Class Management</MenuItem><MenuItem value={2}>Section Management</MenuItem><MenuItem value={4}>Subject Management</MenuItem><MenuItem value={5}>Department Management</MenuItem><MenuItem value={6}>Timetable Periods</MenuItem>
+            </TextField>
 
             {settingsTab === 0 && <SchoolProfileForm />}
 
-            {settingsTab === 2 && <AcademicYearManager />}
+            {settingsTab === 1 && <ClassSectionManager type="class" />}
+            {settingsTab === 2 && <ClassSectionManager type="section" />}
+            {settingsTab === 3 && <AcademicYearManager />}
+            {settingsTab === 4 && <SubjectManager />}
+            {settingsTab === 5 && <DepartmentManager />}
+            {settingsTab === 6 && <TimetablePeriodManager />}
 
 
             <Typography
@@ -529,7 +532,7 @@ useEffect(() => {
             {/* SECTION MANAGEMENT */}
             {/* ================================== */}
 
-            {settingsTab === 1 && (<Paper
+            {settingsTab === -1 && (<Paper
                 elevation={2}
                 sx={{
                     p: 3

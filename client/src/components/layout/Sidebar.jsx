@@ -17,10 +17,16 @@ import SchoolIcon from "@mui/icons-material/School";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import SettingsIcon from "@mui/icons-material/Settings";
+import PeopleIcon from "@mui/icons-material/People";
 
 const drawerWidth = 250;
 
 const menuItems = [
+    {
+        text: "Administration",
+        icon: <PeopleIcon />,
+        path: "/administration/staff"
+    },
     {
         text: "Dashboard",
         icon: <DashboardIcon />,

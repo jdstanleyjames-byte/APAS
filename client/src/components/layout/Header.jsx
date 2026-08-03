@@ -8,12 +8,14 @@ import {
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
+import { useSchool } from "../../school/SchoolContext";
 
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 
 function Header() {
     const [anchorEl, setAnchorEl] = useState(null);
     const { user, logout } = useAuth();
+    const { school } = useSchool();
     const navigate = useNavigate();
     const handleLogout = async () => { setAnchorEl(null); await logout(); navigate("/login", { replace:true }); };
 
@@ -36,7 +38,7 @@ function Header() {
                         flexGrow: 1
                     }}
                 >
-                    APAS | St. Joseph Public School
+                    {school?.school_name ? `APAS | ${school.school_name}` : "APAS"}
                 </Typography>
 
                 <Chip
