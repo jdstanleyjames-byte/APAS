@@ -19,6 +19,9 @@ import AssessmentIcon from "@mui/icons-material/Assessment";
 import SettingsIcon from "@mui/icons-material/Settings";
 import PeopleIcon from "@mui/icons-material/People";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
+import CalendarViewWeekIcon from "@mui/icons-material/CalendarViewWeek";
+import GroupIcon from "@mui/icons-material/Group";
+import { useAuth } from "../../auth/AuthContext";
 
 const drawerWidth = 250;
 
@@ -31,7 +34,20 @@ const menuItems = [
     {
         text: "Teaching Assignments",
         icon: <MenuBookIcon />,
-        path: "/academics/teaching-assignments"
+        path: "/academics/teaching-assignments",
+        permission: "teaching_assignment.read"
+    },
+    {
+        text: "Timetable Builder",
+        icon: <CalendarViewWeekIcon />,
+        path: "/academics/timetable-builder",
+        permission: "timetable.read"
+    },
+    {
+        text: "Class Teachers",
+        icon: <GroupIcon />,
+        path: "/academics/class-teachers",
+        permission: "class_teacher.read"
     },
     {
         text: "Dashboard",
@@ -62,6 +78,8 @@ const menuItems = [
 
 function Sidebar() {
     const location = useLocation();
+    const { user } = useAuth();
+    const visibleItems = menuItems.filter((item) => !item.permission || user?.permissions?.includes(item.permission) || user?.roles?.includes("School Administrator"));
 
     return (
 
@@ -115,7 +133,7 @@ function Sidebar() {
 
             <List sx={{ px: 1.5, mt: 2 }}>
 
-                {menuItems.map((item) => (
+                {visibleItems.map((item) => (
 
 <ListItemButton
     key={item.text}

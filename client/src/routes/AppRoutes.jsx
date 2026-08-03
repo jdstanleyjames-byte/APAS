@@ -10,6 +10,8 @@ import Settings from "../pages/Settings/Settings";
 import AccessPage from "../pages/Auth/AccessPage";
 import Staff from "../pages/Administration/Staff";
 import TeachingAssignments from "../pages/Academics/TeachingAssignments";
+import TimetableBuilder from "../pages/Academics/TimetableBuilder";
+import ClassTeachers from "../pages/Academics/ClassTeachers";
 import { PublicOnly, RequireAuth } from "../auth/RouteGuards";
 
 function AppRoutes() {
@@ -33,6 +35,8 @@ function AppRoutes() {
                     <Route path="settings" element={<Settings />} />
                     <Route path="administration/staff" element={<Staff />} />
                     <Route path="academics/teaching-assignments" element={<TeachingAssignments />} />
+                    <Route path="academics/timetable-builder" element={<TimetableBuilder />} />
+                    <Route path="academics/class-teachers" element={<ClassTeachers />} />
 
                 </Route>
 

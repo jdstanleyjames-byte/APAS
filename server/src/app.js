@@ -20,6 +20,7 @@ const staffRoutes = require("./routes/staff.routes");
 const admissionRoutes = require("./routes/admission.routes");
 const timetableBuilderRoutes = require("./routes/timetableBuilder.routes");
 const teachingAssignmentRoutes = require("./routes/teachingAssignment.routes");
+const classTeacherRoutes = require("./routes/classTeacher.routes");
 const resolveTenant = require("./middleware/tenant.middleware");
 const { requireAuth } = require("./middleware/auth.middleware");
 const { requireCsrf } = require("./middleware/csrf.middleware");
@@ -72,6 +73,7 @@ app.use("/api/staff", staffRoutes);
 app.use("/api/admissions", admissionRoutes);
 app.use("/api/timetable-builder", timetableBuilderRoutes);
 app.use("/api/teaching-assignments", teachingAssignmentRoutes);
+app.use("/api/class-teachers", classTeacherRoutes);
 app.use("/api/v1/school", schoolRoutes);
 app.use("/api/v1/audit-logs", auditRoutes);
 

@@ -37,6 +37,25 @@ if (!enabled || !/^apas_test(?:_|$)/.test(testDatabase)) {
 
     test.before(async () => {
         const connection = db.promise();
+        // Later integration slices create school-owned admissions and staff records.
+        // Remove dependent rows before their class, academic-year, department, and school parents.
+        await connection.query("DELETE d FROM admission_application_documents d JOIN admission_applications a ON a.application_id=d.application_id JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE n FROM admission_application_notes n JOIN admission_applications a ON a.application_id=n.application_id JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE h FROM admission_application_history h JOIN admission_applications a ON a.application_id=h.application_id JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE a FROM admission_applications a JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE h FROM class_teacher_assignment_history h JOIN class_teacher_assignments a ON a.class_teacher_assignment_id=h.class_teacher_assignment_id JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE a FROM class_teacher_assignments a JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        // Migration 017 adds school-owned timetable records. Remove children first so
+        // test-school cleanup remains valid when a prior interrupted run left data.
+        await connection.query("DELETE e FROM timetable_entries e JOIN timetable_versions v ON v.timetable_version_id=e.timetable_version_id JOIN schools s ON s.school_id=e.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE h FROM timetable_publication_history h JOIN schools s ON s.school_id=h.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE v FROM timetable_versions v JOIN schools s ON s.school_id=v.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE a FROM teacher_teaching_assignments a JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE a FROM staff_subject_assignments a JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE a FROM staff_class_assignments a JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        await connection.query("DELETE st FROM staff st JOIN schools s ON s.school_id=st.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
+        // Admissions retain creator and history actors. Remove those school-owned
+        // records before deleting test users on a repeated integration run.
         await connection.query("DELETE FROM auth_network_rate_limits");
         await connection.query("DELETE FROM auth_login_attempts");
         await connection.query("DELETE FROM auth_sessions");
@@ -45,12 +64,6 @@ if (!enabled || !/^apas_test(?:_|$)/.test(testDatabase)) {
         await connection.query("DELETE FROM users");
         await connection.query("DELETE FROM role_permissions");
         await connection.query("DELETE FROM roles");
-        // Migration 017 adds school-owned timetable records. Remove children first so
-        // test-school cleanup remains valid when a prior interrupted run left data.
-        await connection.query("DELETE e FROM timetable_entries e JOIN timetable_versions v ON v.timetable_version_id=e.timetable_version_id JOIN schools s ON s.school_id=e.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
-        await connection.query("DELETE h FROM timetable_publication_history h JOIN schools s ON s.school_id=h.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
-        await connection.query("DELETE v FROM timetable_versions v JOIN schools s ON s.school_id=v.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
-        await connection.query("DELETE a FROM teacher_teaching_assignments a JOIN schools s ON s.school_id=a.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
         await connection.query("DELETE pd FROM timetable_period_days pd JOIN schools s ON s.school_id=pd.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
         await connection.query("DELETE p FROM timetable_periods p JOIN schools s ON s.school_id=p.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
         await connection.query("DELETE wd FROM school_working_days wd JOIN schools s ON s.school_id=wd.school_id WHERE s.school_code IN ('AUTH-TEST-A','AUTH-TEST-B')");
@@ -240,5 +253,67 @@ if (!enabled || !/^apas_test(?:_|$)/.test(testDatabase)) {
         const [year]=await db.promise().query("INSERT INTO academic_years(school_id,academic_year,start_date,end_date,status,is_active) VALUES(?,'Admission Test 2026','2026-01-01','2026-12-31','DRAFT',FALSE)",[schoolA]);const [cls]=await db.promise().query("INSERT INTO school_classes(school_id,class_name,class_code,display_order) VALUES(?,'Admission Class','ADM',500)",[schoolA]);const body={first_name:'Asha',last_name:'Applicant',gender:'Female',date_of_birth:'2018-01-02',parent_mobile:'9999999999',academic_year_id:year.insertId,applying_class_id:cls.insertId};
         response=await request('/api/admissions',{method:'POST',headers:csrfHeaders(),body:JSON.stringify(body)});assert.equal(response.status,201);let data=await response.json();const application=data.data.application;assert.match(application.application_number,/^APP-\d{4}-\d{6}$/);response=await request('/api/admissions',{method:'POST',headers:csrfHeaders(),body:JSON.stringify(body)});assert.equal(response.status,201);data=await response.json();assert.ok(data.data.duplicate_warning.length);
         response=await request(`/api/admissions/${application.application_id}`,{method:'PUT',headers:csrfHeaders(),body:JSON.stringify({...body,last_name:'Updated'})});assert.equal(response.status,200);response=await request(`/api/admissions/${application.application_id}/submit`,{method:'POST',headers:csrfHeaders(),body:'{}'});assert.equal(response.status,200);response=await request(`/api/admissions/${application.application_id}/approve`,{method:'POST',headers:csrfHeaders(),body:'{}'});assert.equal(response.status,200);response=await request(`/api/admissions/${application.application_id}`,{headers:{Cookie:cookie}});assert.equal(response.status,200);data=await response.json();assert.equal(data.data.application.status,'APPROVED');assert.ok(data.data.history.length>=3);const [[students]]=await db.promise().query('SELECT COUNT(*) total FROM students WHERE school_id=?',[schoolA]);assert.equal(students.total,0);const [[auditCount]]=await db.promise().query("SELECT COUNT(*) total FROM audit_logs WHERE school_id=? AND entity_type='admission_application'",[schoolA]);assert.ok(auditCount.total>=3);response=await request('/api/admissions',{headers:{Cookie:''}});assert.equal(response.status,401);process.env.APAS_DEFAULT_SCHOOL_CODE='AUTH-TEST-B';response=await request(`/api/admissions/${application.application_id}`,{headers:{Cookie:cookie}});assert.equal(response.status,401);process.env.APAS_DEFAULT_SCHOOL_CODE='AUTH-TEST-A';
+    });
+    test("timetable lifecycle uses shared validation, history, permissions, tenant isolation and audits", async () => {
+        await db.promise().query("DELETE FROM auth_network_rate_limits"); await db.promise().query("DELETE FROM auth_login_attempts"); await createCsrf();
+        let response=await request("/api/v1/auth/login",{method:"POST",headers:csrfHeaders(),body:JSON.stringify({email:"stan@example.test",password:"a-secure-password"})}); assert.equal(response.status,200);
+        let cookies=responseCookies(response); cookie=`${cookieValue(cookies,"apas_session")}; ${cookieValue(cookies,"apas_csrf")}`; csrf=decodeURIComponent(cookieValue(cookies,"apas_csrf").split("=")[1]);
+        const connection=db.promise();
+        const [year]=await connection.query("INSERT INTO academic_years(school_id,academic_year,start_date,end_date,status,is_active) VALUES(?,'Timetable Test 2040','2040-01-01','2040-12-31','ACTIVE',TRUE)",[schoolA]);
+        const [classRow]=await connection.query("INSERT INTO school_classes(school_id,class_name,class_code,display_order) VALUES(?,'Timetable Test Class','TTB',800)",[schoolA]);
+        const [section]=await connection.query("INSERT INTO class_sections(school_id,class_id,academic_year_id,section_name,section_code,status) VALUES(?,?,?,'A','A','ACTIVE')",[schoolA,classRow.insertId,year.insertId]);
+        const [subject]=await connection.query("INSERT INTO subjects(school_id,subject_name,subject_code,subject_type,display_order) VALUES(?,'Timetable Test Subject','TTS','CORE',800)",[schoolA]);
+        const [teacher]=await connection.query("INSERT INTO staff(school_id,employee_id,first_name,last_name,joining_date,email,employment_status,staff_type) VALUES(?,'TT-800','Timetable','Teacher','2040-01-01','timetable.teacher@test.local','ACTIVE','TEACHER')",[schoolA]);
+        const [period]=await connection.query("INSERT INTO timetable_periods(school_id,period_name,period_code,start_time,end_time,period_type,display_order,status) VALUES(?,'Timetable Test Period','TTP','08:00','08:45','TEACHING',800,'ACTIVE')",[schoolA]);
+        await connection.query("INSERT INTO timetable_period_days(period_id,school_id,day_of_week) VALUES(?,?, 'MONDAY')",[period.insertId,schoolA]);
+        await connection.query("INSERT INTO teacher_teaching_assignments(school_id,staff_id,subject_id,class_id,section_id,academic_year_id,status) VALUES(?,?,?,?,?,?, 'ACTIVE')",[schoolA,teacher.insertId,subject.insertId,classRow.insertId,null,year.insertId]);
+        const createVersion=body=>request('/api/timetable-builder/versions',{method:'POST',headers:csrfHeaders(),body:JSON.stringify(body)});
+        const scope={academic_year_id:year.insertId,class_id:classRow.insertId,section_id:section.insertId,name:'Timetable Test'};
+        response=await createVersion(scope); assert.equal(response.status,201); const draft=(await response.json()).data;
+        const save=(versionId,body)=>request(`/api/timetable-builder/versions/${versionId}/entries`,{method:'PUT',headers:csrfHeaders(),body:JSON.stringify(body)});
+        const cell={day_of_week:'MONDAY',period_id:period.insertId,subject_id:subject.insertId,staff_id:teacher.insertId,room:'Room TT'};
+        response=await save(draft.timetable_version_id,cell); assert.equal(response.status,201); const created=(await response.json()).data;
+        response=await request(`/api/timetable-builder/versions/${draft.timetable_version_id}/validate`,{method:'POST',headers:csrfHeaders()}); assert.equal(response.status,200); let validation=await response.json(); assert.equal(validation.data.valid,true);
+        response=await save(draft.timetable_version_id,{...cell,notes:'Updated'}); assert.equal(response.status,200);
+        response=await request(`/api/timetable-builder/versions/${draft.timetable_version_id}/entries/${created.timetable_entry_id}`,{method:'DELETE',headers:csrfHeaders()}); assert.equal(response.status,200);
+        response=await save(draft.timetable_version_id,cell); assert.equal(response.status,201);
+        response=await createVersion({...scope,name:'Conflicted'}); assert.equal(response.status,201); const conflicted=(await response.json()).data;
+        response=await save(conflicted.timetable_version_id,cell); assert.equal(response.status,409); validation=await response.json(); assert.equal(validation.data.conflicts.some(item=>item.blocking),true);
+        await connection.query("INSERT INTO timetable_entries(timetable_version_id,school_id,day_of_week,period_id,subject_id,staff_id,room) VALUES(?,?,?,?,?,?,?)",[conflicted.timetable_version_id,schoolA,'MONDAY',period.insertId,subject.insertId,teacher.insertId,'Room TT']);
+        response=await request(`/api/timetable-builder/versions/${conflicted.timetable_version_id}/validate`,{method:'POST',headers:csrfHeaders()}); assert.equal(response.status,200); validation=await response.json(); assert.equal(validation.data.valid,false);
+        response=await request(`/api/timetable-builder/versions/${conflicted.timetable_version_id}/publish`,{method:'POST',headers:csrfHeaders()}); assert.equal(response.status,409); assert.ok((await response.json()).data.conflicts.length);
+        response=await request(`/api/timetable-builder/versions/${conflicted.timetable_version_id}/archive`,{method:'POST',headers:csrfHeaders()}); assert.equal(response.status,200); assert.equal((await response.json()).data.status,'ARCHIVED');
+        response=await request(`/api/timetable-builder/versions/${draft.timetable_version_id}/publish`,{method:'POST',headers:csrfHeaders()}); assert.equal(response.status,200); const published=(await response.json()).data; assert.equal(published.status,'PUBLISHED');
+        response=await save(draft.timetable_version_id,cell); assert.equal(response.status,409);
+        response=await request(`/api/timetable-builder/versions/${draft.timetable_version_id}/archive`,{method:'POST',headers:csrfHeaders()}); assert.equal(response.status,200); assert.equal((await response.json()).data.status,'ARCHIVED');
+        response=await save(draft.timetable_version_id,cell); assert.equal(response.status,409);
+        response=await request(`/api/timetable-builder/versions/${draft.timetable_version_id}/archive`,{method:'POST',headers:csrfHeaders()}); assert.equal(response.status,409);
+        response=await request('/api/timetable-builder/versions',{headers:{Cookie:cookie}}); assert.equal(response.status,200); const listed=(await response.json()).data; assert.ok(listed.some(item=>item.timetable_version_id===draft.timetable_version_id)); assert.ok(listed.some(item=>item.timetable_version_id===conflicted.timetable_version_id));
+        const [[history]]=await connection.query("SELECT COUNT(*) total FROM timetable_publication_history WHERE school_id=? AND timetable_version_id=?",[schoolA,draft.timetable_version_id]); assert.ok(history.total>=2);
+        const [[auditCount]]=await connection.query("SELECT COUNT(*) total FROM audit_logs WHERE school_id=? AND entity_type IN ('timetable_version','timetable_entry')",[schoolA]); assert.ok(auditCount.total>=6);
+        const [[role]]=await connection.query("SELECT r.role_id FROM roles r JOIN role_permissions rp ON rp.role_id=r.role_id JOIN permissions p ON p.permission_id=rp.permission_id WHERE r.school_id=? AND p.permission_key='timetable.manage' LIMIT 1",[schoolA]); await connection.query("DELETE rp FROM role_permissions rp JOIN permissions p ON p.permission_id=rp.permission_id WHERE rp.role_id=? AND p.permission_key='timetable.manage'",[role.role_id]);
+        response=await createVersion({...scope,name:'Permission blocked'}); assert.equal(response.status,403); await connection.query("INSERT IGNORE INTO role_permissions(role_id,permission_id) SELECT ?,permission_id FROM permissions WHERE permission_key='timetable.manage'",[role.role_id]);
+        process.env.APAS_DEFAULT_SCHOOL_CODE='AUTH-TEST-B'; response=await request(`/api/timetable-builder/versions/${draft.timetable_version_id}`,{headers:{Cookie:cookie}}); assert.equal(response.status,401); process.env.APAS_DEFAULT_SCHOOL_CODE='AUTH-TEST-A';
+    });
+    test("Class Teacher assignments are tenant-safe, historical, configurable, and attendance-ready", async () => {
+        await db.promise().query("DELETE FROM auth_network_rate_limits"); await db.promise().query("DELETE FROM auth_login_attempts"); await createCsrf();
+        let response=await request("/api/v1/auth/login",{method:"POST",headers:csrfHeaders(),body:JSON.stringify({email:"stan@example.test",password:"a-secure-password"})}); assert.equal(response.status,200);
+        const cookies=responseCookies(response); cookie=`${cookieValue(cookies,"apas_session")}; ${cookieValue(cookies,"apas_csrf")}`; csrf=decodeURIComponent(cookieValue(cookies,"apas_csrf").split("=")[1]); const connection=db.promise();
+        const [year]=await connection.query("INSERT INTO academic_years(school_id,academic_year,start_date,end_date,status,is_active) VALUES(?,'Class Teacher 2050','2050-01-01','2050-12-31','DRAFT',FALSE)",[schoolA]);
+        const [classRow]=await connection.query("INSERT INTO school_classes(school_id,class_name,class_code,display_order) VALUES(?,'Class Teacher Grade','CTG',900)",[schoolA]);
+        const [sectionA]=await connection.query("INSERT INTO class_sections(school_id,class_id,academic_year_id,section_name,section_code,status) VALUES(?,?,?,'A','A','ACTIVE')",[schoolA,classRow.insertId,year.insertId]);
+        const [sectionB]=await connection.query("INSERT INTO class_sections(school_id,class_id,academic_year_id,section_name,section_code,status) VALUES(?,?,?,'B','B','ACTIVE')",[schoolA,classRow.insertId,year.insertId]);
+        const staff=async(id,name)=>{const[r]=await connection.query("INSERT INTO staff(school_id,employee_id,first_name,last_name,joining_date,email,employment_status,staff_type) VALUES(?,?,?,?,? ,?,'ACTIVE','TEACHER')",[schoolA,id,name,'Teacher','2050-01-01',`${id.toLowerCase()}@test.local`]);return r.insertId}; const primary=await staff('CT-901','Primary'),co=await staff('CT-902','Co'),next=await staff('CT-903','Next');
+        const create=body=>request('/api/class-teachers',{method:'POST',headers:csrfHeaders(),body:JSON.stringify(body)}); const base={academic_year_id:year.insertId,class_id:classRow.insertId,section_id:sectionA.insertId,primary_staff_id:primary,co_staff_id:co,effective_start_date:'2050-01-01'};
+        response=await create(base);assert.equal(response.status,201);let payload=await response.json();const assignment=payload.data.assignment;assert.equal(assignment.co_staff_id,co);
+        response=await create({...base,primary_staff_id:co,co_staff_id:co});assert.equal(response.status,400); response=await create({...base,primary_staff_id:next});assert.equal(response.status,409);
+        response=await request(`/api/class-teachers/${assignment.class_teacher_assignment_id}/reassign`,{method:'POST',headers:csrfHeaders(),body:JSON.stringify({primary_staff_id:next,co_staff_id:co,effective_start_date:'2050-06-01',previous_effective_end_date:'2050-05-31',reason:'Term two handover'})});assert.equal(response.status,201); const replacement=(await response.json()).data.assignment;
+        response=await request(`/api/class-teachers/resolve?section_id=${sectionA.insertId}&date=2050-06-15`,{headers:{Cookie:cookie}});assert.equal(response.status,200);assert.equal((await response.json()).data.primary_staff_id,next);
+        response=await request(`/api/class-teachers/${replacement.class_teacher_assignment_id}/archive`,{method:'POST',headers:csrfHeaders()});assert.equal(response.status,200);response=await request(`/api/class-teachers/${replacement.class_teacher_assignment_id}/restore`,{method:'POST',headers:csrfHeaders()});assert.equal(response.status,200);
+        response=await request('/api/class-teachers/settings',{method:'PUT',headers:csrfHeaders(),body:JSON.stringify({class_teacher_multi_section_allowed:true,prefer_class_teacher_first_teaching_period:false})});assert.equal(response.status,200);
+        response=await create({...base,section_id:sectionB.insertId,primary_staff_id:next,co_staff_id:null});assert.equal(response.status,201);
+        const [[history]]=await connection.query("SELECT COUNT(*) total FROM class_teacher_assignment_history WHERE school_id=?",[schoolA]);assert.ok(history.total>=4);const [[auditCount]]=await connection.query("SELECT COUNT(*) total FROM audit_logs WHERE school_id=? AND entity_type='class_teacher_assignment'",[schoolA]);assert.ok(auditCount.total>=4);
+        const [[role]]=await connection.query("SELECT r.role_id FROM roles r JOIN role_permissions rp ON rp.role_id=r.role_id JOIN permissions p ON p.permission_id=rp.permission_id WHERE r.school_id=? AND p.permission_key='class_teacher.manage' LIMIT 1",[schoolA]);await connection.query("DELETE rp FROM role_permissions rp JOIN permissions p ON p.permission_id=rp.permission_id WHERE rp.role_id=? AND p.permission_key='class_teacher.manage'",[role.role_id]);response=await create({...base,section_id:sectionB.insertId,primary_staff_id:primary});assert.equal(response.status,403);await connection.query("INSERT IGNORE INTO role_permissions(role_id,permission_id) SELECT ?,permission_id FROM permissions WHERE permission_key='class_teacher.manage'",[role.role_id]);
+        process.env.APAS_DEFAULT_SCHOOL_CODE='AUTH-TEST-B';response=await request(`/api/class-teachers/${replacement.class_teacher_assignment_id}`,{headers:{Cookie:cookie}});assert.equal(response.status,401);process.env.APAS_DEFAULT_SCHOOL_CODE='AUTH-TEST-A';
     });
 }
