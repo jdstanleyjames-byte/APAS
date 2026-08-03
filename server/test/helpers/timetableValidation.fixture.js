@@ -1,0 +1,16 @@
+const version={timetable_version_id:1,school_id:1,academic_year_id:1,class_id:1,section_id:1};
+const entry={timetable_entry_id:1,school_id:1,day_of_week:'MONDAY',period_id:1,period_name:'Period 1',staff_id:9,subject_id:1};
+const createQueryRouter=(overrides={})=>async(sql,params=[])=>{if(!Array.isArray(params)||!params.length)throw new Error('Validation query parameters are required');if(!sql.includes('school_id'))throw new Error(`Tenant scope missing: ${sql}`);let result,intent;if(sql.includes('FROM timetable_versions WHERE')){intent='version lookup';result=overrides.invalidResult??[[overrides.version||version]]}else if(sql.includes('JOIN timetable_periods')){intent='entry lookup';result=[overrides.entries||[entry]]}else if(sql.includes('REGEXP_REPLACE')){intent='room conflict lookup';result=[overrides.roomMatches||[]]}else if(sql.includes('v.class_id')){intent='class-section conflict lookup';result=[overrides.classMatches||[]]}else if(sql.includes('JOIN timetable_versions v')){intent='teacher conflict lookup';result=[overrides.teacherMatches||[]]}else throw new Error(`Unexpected validation query: ${sql}`);if(!Array.isArray(result)||!Array.isArray(result[0]))throw new Error(`Invalid result shape from ${intent}: expected [rows, metadata], received ${typeof result}`);return result};
+const withOverrides=(value,overrides={})=>({...value,...overrides});
+const validTenant=(overrides={})=>withOverrides({school_id:1,school_name:'Test School'},overrides);
+const validTimetableVersion=(overrides={})=>withOverrides(version,overrides);
+const validAcademicYear=(overrides={})=>withOverrides({academic_year_id:1,school_id:1,status:'ACTIVE'},overrides);
+const validClass=(overrides={})=>withOverrides({class_id:1,school_id:1,status:'ACTIVE'},overrides);
+const validSection=(overrides={})=>withOverrides({section_id:1,school_id:1,class_id:1,academic_year_id:1,status:'ACTIVE'},overrides);
+const validSubject=(overrides={})=>withOverrides({subject_id:1,school_id:1,status:'ACTIVE'},overrides);
+const validTeacher=(overrides={})=>withOverrides({staff_id:9,school_id:1,employment_status:'ACTIVE'},overrides);
+const validTeachingPeriod=(overrides={})=>withOverrides({period_id:1,school_id:1,status:'ACTIVE',period_type:'TEACHING'},overrides);
+const validTeachingAssignment=(overrides={})=>withOverrides({assignment_id:1,school_id:1,staff_id:9,subject_id:1,class_id:1,academic_year_id:1,status:'ACTIVE'},overrides);
+const draftVersion=(overrides={})=>validTimetableVersion({status:'DRAFT',...overrides});const publishedVersion=(overrides={})=>validTimetableVersion({status:'PUBLISHED',...overrides});const archivedVersion=(overrides={})=>validTimetableVersion({status:'ARCHIVED',...overrides});
+const teacherConflictEntry=(overrides={})=>withOverrides(entry,overrides);const classSectionConflictEntry=(overrides={})=>withOverrides(entry,overrides);const roomConflictEntry=(overrides={})=>withOverrides(entry,{room:'Room 101',...overrides});
+module.exports={validTenant,validTimetableVersion,validAcademicYear,validClass,validSection,validSubject,validTeacher,validTeachingPeriod,validTeachingAssignment,draftVersion,publishedVersion,archivedVersion,teacherConflictEntry,classSectionConflictEntry,roomConflictEntry,validEntry:teacherConflictEntry,createQueryRouter};
