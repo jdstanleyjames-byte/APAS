@@ -21,6 +21,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import CalendarViewWeekIcon from "@mui/icons-material/CalendarViewWeek";
 import GroupIcon from "@mui/icons-material/Group";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import { useAuth } from "../../auth/AuthContext";
 
 const drawerWidth = 250;
@@ -48,6 +49,12 @@ const menuItems = [
         icon: <GroupIcon />,
         path: "/academics/class-teachers",
         permission: "class_teacher.read"
+    },
+    {
+        text: "Substitutions",
+        icon: <SwapHorizIcon />,
+        path: "/academics/substitutions",
+        permission: "substitution.read"
     },
     {
         text: "Dashboard",
