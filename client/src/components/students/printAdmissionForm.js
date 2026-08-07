@@ -136,8 +136,9 @@ export async function printAdmissionForm(studentId) {
             throw new Error(payload.message || "Unable to load the student record.");
         }
 
+        const student = payload.data.student || payload.data;
         printWindow.document.open();
-        printWindow.document.write(createForm(payload.data));
+        printWindow.document.write(createForm(student));
         printWindow.document.close();
         printWindow.onload = () => {
             printWindow.focus();

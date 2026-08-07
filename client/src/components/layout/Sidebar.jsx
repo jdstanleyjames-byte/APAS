@@ -64,7 +64,8 @@ const menuItems = [
     {
         text: "Students",
         icon: <SchoolIcon />,
-        path: "/students"
+        path: "/students",
+        permission: "student.read"
     },
     {
         text: "Admissions",

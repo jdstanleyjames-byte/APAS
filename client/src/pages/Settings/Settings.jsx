@@ -38,6 +38,8 @@ import ClassSectionManager from "../../components/settings/ClassSectionManager";
 import SubjectManager from "../../components/settings/SubjectManager";
 import DepartmentManager from "../../components/settings/DepartmentManager";
 import TimetablePeriodManager from "../../components/settings/TimetablePeriodManager";
+import StudentIdentifierSettings from "../../components/settings/StudentIdentifierSettings";
+import AgeEligibilityManager from "../../components/settings/AgeEligibilityManager";
 
     
 // ==========================================
@@ -465,7 +467,7 @@ useEffect(() => {
             <Typography color="text.secondary" sx={{ mb: 2 }}>Choose an area to manage school configuration.</Typography>
 
             <TextField select fullWidth label="Setting Area" value={settingsTab} onChange={(event) => setSettingsTab(Number(event.target.value))} sx={{ mb: 3, maxWidth: 420 }}>
-                <MenuItem value={0}>School Profile</MenuItem><MenuItem value={3}>Academic Years</MenuItem><MenuItem value={1}>Class Management</MenuItem><MenuItem value={2}>Section Management</MenuItem><MenuItem value={4}>Subject Management</MenuItem><MenuItem value={5}>Department Management</MenuItem><MenuItem value={6}>Timetable Periods</MenuItem>
+                <MenuItem value={0}>School Profile</MenuItem><MenuItem value={3}>Academic Years</MenuItem><MenuItem value={1}>Class Management</MenuItem><MenuItem value={2}>Section Management</MenuItem><MenuItem value={4}>Subject Management</MenuItem><MenuItem value={5}>Department Management</MenuItem><MenuItem value={6}>Timetable Periods</MenuItem><MenuItem value={7}>Student Identifiers</MenuItem><MenuItem value={8}>Age Eligibility Rules</MenuItem>
             </TextField>
 
             {settingsTab === 0 && <SchoolProfileForm />}
@@ -476,6 +478,8 @@ useEffect(() => {
             {settingsTab === 4 && <SubjectManager />}
             {settingsTab === 5 && <DepartmentManager />}
             {settingsTab === 6 && <TimetablePeriodManager />}
+            {settingsTab === 7 && <StudentIdentifierSettings />}
+            {settingsTab === 8 && <AgeEligibilityManager />}
 
 
             <Typography
